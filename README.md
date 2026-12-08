@@ -11,7 +11,7 @@ forward.
 [Deployment guide](docs/VERCEL_RENDER.md) ·
 [Roadmap](docs/ROADMAP.md)
 
-![TeamSync task board in light mode, with tasks across To do, In progress, and Done](docs/screenshots/board-light.png)
+![E-Corp’s Client Portal v2 board in light mode, with tasks across To do, In progress, and Done](docs/screenshots/board-light.png)
 
 ## What you can do
 
@@ -41,41 +41,41 @@ forward.
 
 ## A closer look
 
-Screenshots come from the actual app using fictional data. The guest demo
-creates its sample workspace on demand.
+The workspace screenshots show the fictional E-Corp team. Select **Try a demo**
+on the sign-in screen to open your own copy.
 
 <details>
 <summary>Dark mode</summary>
 
-![TeamSync task board in its dark forest and mint theme](docs/screenshots/board-dark.png)
+![E-Corp’s Client Portal v2 board in dark mode](docs/screenshots/board-dark.png)
 
 </details>
 
 <details>
 <summary>Task discussion and activity</summary>
 
-![Task dialog showing the team's comments and recorded activity](docs/screenshots/task-discussion.png)
+![Comments and activity for E-Corp’s support queue filtering task](docs/screenshots/task-discussion.png)
 
 </details>
 
 <details>
-<summary>My Account</summary>
+<summary>Team members</summary>
 
-![My Account with profile photo, display name, nickname, status, and account security controls](docs/screenshots/my-account.png)
+![E-Corp’s team members page showing the guest and fictional teammates](docs/screenshots/team-members.png)
 
 </details>
 
 <details>
 <summary>Mobile board</summary>
 
-<img src="docs/screenshots/board-mobile.png" alt="TeamSync board on a 390-pixel-wide phone viewport with stacked task columns" width="390" />
+<img src="docs/screenshots/board-mobile.png" alt="E-Corp’s Client Portal v2 board on a 390-pixel-wide phone viewport with stacked task columns" width="390" />
 
 </details>
 
 <details>
 <summary>Sign-in screen</summary>
 
-![TeamSync sign-in screen with a small, centered password recovery link](docs/screenshots/sign-in.png)
+![TeamSync sign-in screen with a Try a demo button](docs/screenshots/sign-in.png)
 
 </details>
 
