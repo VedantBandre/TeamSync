@@ -121,7 +121,8 @@ export function TaskDiscussion({
   }
   useAutoRefresh(
     () => refresh(true),
-    !busy &&
+    !user.is_demo &&
+      !busy &&
       !loading &&
       editing === null &&
       deleting === null &&

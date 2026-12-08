@@ -15,6 +15,10 @@ forward.
 
 ## What you can do
 
+- **Try the demo:** select **Try a demo** on the sign-in screen to open an
+  editable workspace with a fictional team, projects, tasks, and discussions.
+  Each visitor gets a private copy for up to two hours. Exit and start again for
+  a fresh copy.
 - **Organize work:** create teams and projects, assign tasks, set deadlines and
   priorities, and move tasks through To do → In progress → Done. Desktop drag and
   drop and touch-friendly status menus are supported.
@@ -38,8 +42,8 @@ forward.
 
 ## A closer look
 
-Screenshots come from the actual app using fictional demo data in a separate
-local test database. No demo accounts or projects are added during normal setup.
+Screenshots come from the actual app using fictional data. The guest demo
+creates its sample workspace on demand.
 
 <details>
 <summary>Dark mode</summary>
@@ -82,10 +86,10 @@ local test database. No demo accounts or projects are added during normal setup.
 | --- | --- |
 | Frontend | React, TypeScript, Vite, CSS, Lucide icons |
 | Backend | Django, Django REST Framework, SimpleJWT |
-| Database | SQLite locally; PostgreSQL for deployment |
+| Database | SQLite for local development and the hosted demo; PostgreSQL supported for durable deployments |
 | Application server | Gunicorn and WhiteNoise |
 | Tests | Django test runner, Vitest, Testing Library, Playwright, axe-core |
-| Hosting | Vercel frontend; Render API and PostgreSQL |
+| Hosting | Vercel frontend; Render Django API |
 | Recovery email | Resend over HTTPS when enabled; private email files locally |
 
 Dependencies and lockfiles are committed. Use **Python 3.12+** and **Node.js 24+**.
@@ -115,9 +119,10 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Create an account, sign in, then create your first
-team and project. The frontend forwards `/api` requests to Django on port 8000.
-Local setup needs no environment file and stores data in `backend/db.sqlite3`.
+Open **http://127.0.0.1:5173/**. Choose **Try a demo** to explore the sample
+workspace, or create an account to start your own team and project. The frontend
+forwards `/api` requests to Django on port 8000. Local setup needs no environment
+file and stores data in `backend/db.sqlite3`.
 
 For optional Django admin access:
 
@@ -140,11 +145,12 @@ covered widths down to 320 pixels.
 **Live email recovery is currently disabled** because a Resend sender and API key
 have not been configured. Password changes work independently of email.
 
-The checked-in Render Blueprint selects free API and database plans. Render's
-free API sleeps after 15 minutes of inactivity, so the first request can take
-about a minute. Its free PostgreSQL database expires after 30 days and has no
-managed backups. This deployment is a demo; retaining data beyond that limit
-needs a separately configured database. See [Render's free service limits](https://render.com/docs/free).
+The checked-in Render Blueprint uses SQLite on the free API instance. Render
+spins the service down after 15 minutes of inactivity, and waking it can take
+about a minute. A spin-down, restart, or redeploy resets the local database.
+Choose **Try a demo** for a fresh fictional workspace after any reset. For
+workspaces that need to survive restarts, configure PostgreSQL or put the SQLite
+file on a persistent disk on a supported plan. [Render's free service limits](https://render.com/docs/free#local-files-lost-on-redeploy).
 
 Slow API requests show a connection notice after six seconds and time out after
 90 seconds. Writes are never automatically retried after a timeout; refresh to
@@ -173,6 +179,7 @@ The API accepts JSON. Protected routes require
 | Routes | Purpose |
 | --- | --- |
 | `/api/register/`, `/api/token/`, `/api/token/refresh/` | Registration and authentication |
+| `/api/demo/` | Start a temporary guest session and create a private sample workspace |
 | `/api/me/`, `/api/logout/`, `/api/password/change/` | Profile and account access |
 | `/api/account/deletion/` | Inspect team blockers (GET), then confirm deletion (POST) |
 | `/api/organizations/`, `/api/memberships/` | Teams and membership management |
@@ -234,7 +241,7 @@ backend/               Django apps, migrations, settings, deployment scripts
 frontend/              React app, component tests, browser tests
 docs/                  Feature, deployment, and roadmap guides; screenshots
 .github/workflows/     Frontend and backend CI
-render.yaml            Free Render API/database Blueprint
+render.yaml            Free Render API Blueprint with SQLite
 vercel.json            Configuration for repository-root frontend deployment
 ```
 
@@ -244,7 +251,6 @@ Apply migrations after pulling backend changes. Keep the normal local frontend
 and backend running after PR work; browser tests manage their own isolated
 servers. Keep secrets, email files, and local databases out of commits.
 
-Next priorities are enabling live recovery email and choosing a longer-lived free
-database. Database selection is deferred; persistent notification inboxes and
-instant push updates remain future improvements.
+Next priorities are verifying the hosted guest demo and enabling live recovery
+email. Durable storage remains a separate requirement for long-lived workspaces.
 See the [roadmap](docs/ROADMAP.md) for the remaining work.

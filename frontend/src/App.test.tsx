@@ -58,6 +58,10 @@ beforeEach(() => {
       return json({ count: 0, results: [], next: null, previous: null });
     if (url === "/api/token/")
       return json({ access: "access", refresh: "refresh" });
+    if (url === "/api/demo/") {
+      user = { id: 1, username: "demo_guest", email: "", is_demo: true };
+      return json({ access: "demo-access", refresh: "demo-refresh" }, 201);
+    }
     if (url === "/api/register/")
       return json({ id: 1, username: "alice" }, 201);
     if (url === "/api/me/") {
@@ -144,6 +148,89 @@ it("signs in and loads the real workspace endpoints", async () => {
   expect(
     await screen.findByRole("heading", { name: "Plan release" }),
   ).toBeVisible();
+});
+
+it("opens a demo with no credentials and restores it within the tab", async () => {
+  const actor = userEvent.setup();
+  window.history.replaceState(null, "", "/?project=999");
+  const app = render(<App />);
+  await actor.click(screen.getByRole("button", { name: "Try a demo" }));
+  expect(
+    await screen.findByRole("region", { name: "Demo workspace" }),
+  ).toHaveTextContent("Your changes are temporary");
+  expect(
+    await screen.findByRole("heading", { name: /Launch plan/ }),
+  ).toBeVisible();
+  expect(fetchMock.mock.calls[0]).toEqual([
+    "/api/demo/",
+    expect.objectContaining({
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+    }),
+  ]);
+  expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined();
+  expect(fetchMock.mock.calls.some(([url]) => url === "/api/token/")).toBe(
+    false,
+  );
+  app.unmount();
+  render(<App />);
+  expect(
+    await screen.findByRole("heading", { name: /Launch plan/ }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "My Account" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Copy project link" }),
+  ).not.toBeInTheDocument();
+  await actor.click(screen.getByRole("button", { name: /Team members/ }));
+  expect(
+    screen.queryByRole("button", { name: "Add member" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: /Invitation/ }),
+  ).not.toBeInTheDocument();
+  await actor.click(screen.getByRole("button", { name: "Exit demo" }));
+  expect(
+    await screen.findByRole("button", { name: "Try a demo" }),
+  ).toBeVisible();
+  expect(sessionStorage.getItem("teamsync.session")).toBeNull();
+  expect(window.location.search).toBe("");
+});
+
+it("keeps a guest workspace away from the account settings route", async () => {
+  user = { ...user, is_demo: true };
+  window.history.replaceState(null, "", "/?team=1&project=1&view=account");
+  await openWorkspace();
+  expect(screen.queryByText("My Account")).not.toBeInTheDocument();
+  expect(window.location.search).toBe("?team=1&project=1");
+});
+
+it("closes an idle guest workspace at its expiry time", async () => {
+  vi.useFakeTimers();
+  try {
+    user = { ...user, is_demo: true };
+    setSession({
+      access: "access",
+      refresh: "refresh",
+      demo: true,
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    await act(async () => {
+      render(<App />);
+    });
+    expect(
+      screen.getByRole("region", { name: "Demo workspace" }),
+    ).toBeVisible();
+    const calls = fetchMock.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByRole("button", { name: "Try a demo" })).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    expect(sessionStorage.getItem("teamsync.session")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("registers an account and returns to sign-in with confirmation", async () => {

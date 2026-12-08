@@ -25,7 +25,7 @@ class EnvironmentTests(SimpleTestCase):
         self.assertIn("http://127.0.0.1:5173", settings["CORS_ALLOWED_ORIGINS"])
         self.assertNotIn("SECURE_PROXY_SSL_HEADER", settings)
 
-    def test_production_enforces_https_and_postgresql(self):
+    def test_production_enforces_https_and_defaults_to_postgresql(self):
         settings = configuration(Path("/app"), self.production())
         self.assertFalse(settings["DEBUG"])
         self.assertTrue(settings["SECURE_SSL_REDIRECT"])
@@ -36,6 +36,28 @@ class EnvironmentTests(SimpleTestCase):
         self.assertEqual(db["ENGINE"], "django.db.backends.postgresql")
         self.assertEqual(db["OPTIONS"]["sslmode"], "require")
 
+    def test_production_sqlite_uses_a_file_and_keeps_https_settings(self):
+        env = self.production(DB_ENGINE="sqlite", DB_SQLITE_PATH="/tmp/teamsync.sqlite3", EMAIL_DELIVERY="disabled")
+        for key in ("DB_NAME", "DB_USER", "DB_PASSWORD", "DB_HOST"):
+            del env[key]
+        # A service switching engines can still have stale PostgreSQL settings.
+        env.update(DB_PORT="invalid", DB_SSLMODE="invalid")
+        settings = configuration(Path("/app"), env)
+        db = settings["DATABASES"]["default"]
+        self.assertEqual(db["ENGINE"], "django.db.backends.sqlite3")
+        self.assertEqual(db["NAME"], Path("/tmp/teamsync.sqlite3"))
+        self.assertEqual(db["OPTIONS"], {"timeout": 10, "transaction_mode": "IMMEDIATE"})
+        self.assertTrue(settings["SECURE_SSL_REDIRECT"])
+        self.assertFalse(settings["DEBUG"])
+
+    def test_production_sqlite_requires_an_absolute_file_path(self):
+        env = self.production(DB_ENGINE="sqlite")
+        with self.assertRaisesMessage(ImproperlyConfigured, "DB_SQLITE_PATH is required."):
+            configuration(Path("/app"), env)
+        for path in ("", "db.sqlite3", ":memory:", "file:teamsync.sqlite3?mode=memory"):
+            with self.subTest(path=path), self.assertRaisesMessage(ImproperlyConfigured, "DB_SQLITE_PATH"):
+                configuration(Path("/app"), {**env, "DB_SQLITE_PATH": path})
+
     def test_production_rejects_missing_secrets_hosts_and_database_credentials(self):
         for name in ("DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_HOST", "FRONTEND_ORIGIN", "DEFAULT_FROM_EMAIL", "RESEND_API_KEY"):
             with self.subTest(name=name), self.assertRaises(ImproperlyConfigured):
@@ -45,7 +67,7 @@ class EnvironmentTests(SimpleTestCase):
         for name, value in (
             ("DJANGO_DEBUG", "true"), ("FRONTEND_ORIGIN", "http://app.example.com"),
             ("EMAIL_DELIVERY", "file"), ("DJANGO_SECRET_KEY", "a" * 60),
-            ("DJANGO_ALLOWED_HOSTS", "*"), ("DB_ENGINE", "sqlite"),
+            ("DJANGO_ALLOWED_HOSTS", "*"),
             ("DB_SSLMODE", "disable"), ("DB_SSLMODE", "prefer"),
             ("DJANGO_CORS_ALLOWED_ORIGINS", "http://app.example.com"),
             ("DJANGO_CSRF_TRUSTED_ORIGINS", "https://*.example.com"),

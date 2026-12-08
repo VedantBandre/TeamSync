@@ -7,7 +7,7 @@ import type {
   Task,
   TaskStatus,
 } from "../lib/types";
-import { priorities, statuses } from "../lib/types";
+import { memberName, priorities, statuses } from "../lib/types";
 import { Dialog } from "./Dialog";
 import { ErrorNotice, Field, SubmitButton } from "./Form";
 
@@ -242,7 +242,7 @@ export function EditorDialog({
                         <option value="">Unassigned</option>
                         {members.map((member) => (
                           <option key={member.id} value={member.user}>
-                            {member.username}
+                            {memberName(member)}
                           </option>
                         ))}
                       </select>

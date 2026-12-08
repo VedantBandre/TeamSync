@@ -21,6 +21,7 @@ from rest_framework.routers import DefaultRouter
 
 from accounts.views import RegisterView, CurrentUserView
 from accounts.deletion import AccountDeletionView
+from accounts.demo import DemoView
 
 from organizations.views import OrganizationViewSet, MembershipViewSet
 from organizations.invitations import InvitationViewSet, InvitationLookupView, InvitationAcceptView
@@ -46,6 +47,7 @@ urlpatterns += [
     path("api/invitations/preview/", InvitationLookupView.as_view()),
     path("api/invitations/accept/", InvitationAcceptView.as_view()),
     path("api/register/", RegisterView.as_view(), name="register"),
+    path("api/demo/", DemoView.as_view(), name="demo"),
     path("api/me/", CurrentUserView.as_view(), name="current-user"),
     path("api/account/deletion/", AccountDeletionView.as_view()),
     path("api/token/", LoginView.as_view()),

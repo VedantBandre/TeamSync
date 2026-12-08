@@ -1,24 +1,44 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Layers3 } from "lucide-react";
-import { login, request } from "../lib/api";
+import { ArrowRight, Check, Layers3, LoaderCircle } from "lucide-react";
+import { login, request, startDemo } from "../lib/api";
 import type { User } from "../lib/types";
 import { ForgotPassword } from "./Recovery";
 import { ErrorNotice, Field, SubmitButton } from "./Form";
 
-export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
+export function AuthScreen({
+  onLogin,
+  allowDemo,
+}: {
+  onLogin: (user: User) => void;
+  allowDemo: boolean;
+}) {
   useEffect(() => {
     document.title = "Sign in · TeamSync";
   }, []);
   const [forgot, setForgot] = useState(false);
   const [register, setRegister] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"account" | "demo" | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [demoError, setDemoError] = useState<unknown>(null);
   const [registered, setRegistered] = useState(false);
+  async function openDemo() {
+    setBusy("demo");
+    setDemoError(null);
+    setError(null);
+    try {
+      onLogin(await startDemo());
+    } catch (failure) {
+      setDemoError(failure);
+    } finally {
+      setBusy(null);
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setBusy(true);
+    setBusy("account");
     setError(null);
+    setDemoError(null);
     try {
       const username = String(form.get("username")).trim();
       const password = String(form.get("password"));
@@ -44,7 +64,7 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
     } catch (failure) {
       setError(failure);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
   return (
@@ -119,6 +139,27 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
                   in My Account.
                 </p>
               )}
+              {allowDemo && !register && (
+                <div className="auth-demo">
+                  <ErrorNotice error={demoError} />
+                  <button
+                    className="button secondary"
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => void openDemo()}
+                  >
+                    {busy === "demo" ? "Opening demo…" : "Try a demo"}
+                    {busy === "demo" ? (
+                      <LoaderCircle size={17} className="spin" />
+                    ) : (
+                      <ArrowRight size={17} />
+                    )}
+                  </button>
+                  <p className="form-hint">
+                    Explore a sample workspace without signing up.
+                  </p>
+                </div>
+              )}
               <form
                 onSubmit={submit}
                 aria-label={register ? "Create account" : "Sign in"}
@@ -131,8 +172,8 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
                     required
                     maxLength={150}
                     autoComplete="username"
-                    autoFocus
-                    disabled={busy}
+                    autoFocus={!allowDemo || register}
+                    disabled={busy !== null}
                     aria-describedby="username-error"
                   />
                 </Field>
@@ -143,7 +184,7 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
                       name="email"
                       type="email"
                       autoComplete="email"
-                      disabled={busy}
+                      disabled={busy !== null}
                       aria-describedby="email-error"
                     />
                   </Field>
@@ -158,7 +199,7 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
                     autoComplete={
                       register ? "new-password" : "current-password"
                     }
-                    disabled={busy}
+                    disabled={busy !== null}
                     aria-describedby="password-error"
                   />
                 </Field>
@@ -168,7 +209,10 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
                     username.
                   </p>
                 )}
-                <SubmitButton busy={busy}>
+                <SubmitButton
+                  busy={busy === "account"}
+                  disabled={busy === "demo"}
+                >
                   {register ? "Create account" : "Sign in"}
                   <ArrowRight size={17} />
                 </SubmitButton>
@@ -178,10 +222,11 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
                 <button
                   className="text-button"
                   type="button"
-                  disabled={busy}
+                  disabled={busy !== null}
                   onClick={() => {
                     setRegister(!register);
                     setError(null);
+                    setDemoError(null);
                     setRegistered(false);
                   }}
                 >
@@ -191,7 +236,7 @@ export function AuthScreen({ onLogin }: { onLogin: (user: User) => void }) {
               {!register && (
                 <button
                   className="text-button auth-forgot"
-                  disabled={busy}
+                  disabled={busy !== null}
                   onClick={() => setForgot(true)}
                 >
                   Forgot password?

@@ -7,7 +7,7 @@ import { TaskDiscussion } from "./TaskDiscussion";
 import type { DueFilter } from "../lib/taskFilters";
 import { useTaskPage } from "../lib/taskPage";
 import { useAutoRefresh } from "../lib/autoRefresh";
-import { priorities } from "../lib/types";
+import { memberName, priorities } from "../lib/types";
 import {
   ArrowRight,
   Archive,
@@ -60,10 +60,12 @@ export function Workspace({
   user,
   onLogout,
   onUserChanged,
+  signingOut,
 }: {
   user: User;
   onUserChanged: (user: User) => void;
   onLogout: () => void;
+  signingOut: boolean;
 }) {
   const metadataSequence = useRef(0);
   const [boardRevision, setBoardRevision] = useState(0);
@@ -109,8 +111,15 @@ export function Workspace({
       active = false;
     };
   }, []);
-  const { organization, project, tab, unavailable, canonical } =
-    resolveWorkspaceRoute(location, data);
+  const {
+    organization,
+    project,
+    tab: requestedTab,
+    unavailable,
+    canonical,
+  } = resolveWorkspaceRoute(location, data);
+  const demoAccountRoute = user.is_demo && requestedTab === "account";
+  const tab = demoAccountRoute ? "board" : requestedTab;
   const projects = data.projects.filter(
     (item) => item.organization === organization?.id && !item.archived_at,
   );
@@ -118,8 +127,18 @@ export function Workspace({
     (item) => item.organization === organization?.id && item.archived_at,
   );
   useEffect(() => {
-    if (loaded && !unavailable) navigateWorkspace(canonical, true);
-  }, [loaded, unavailable, canonical]);
+    if (!loaded) return;
+    if (demoAccountRoute)
+      navigateWorkspace(workspaceLink(organization?.id, project?.id), true);
+    else if (!unavailable) navigateWorkspace(canonical, true);
+  }, [
+    loaded,
+    unavailable,
+    canonical,
+    demoAccountRoute,
+    organization?.id,
+    project?.id,
+  ]);
   useEffect(() => {
     document.title = unavailable
       ? "Workspace unavailable · TeamSync"
@@ -165,7 +184,7 @@ export function Workspace({
       priority,
     },
     boardRevision,
-    pending !== null || !!editor || !!archiveAction,
+    !!user.is_demo || pending !== null || !!editor || !!archiveAction,
   );
   const visibleTasks = board.page.results;
   const counts = board.summary.all;
@@ -183,7 +202,7 @@ export function Workspace({
       if (sequence === metadataSequence.current) setSyncError(true);
       throw failure;
     }
-  }, loaded);
+  }, loaded && !user.is_demo);
   const filtersActive =
     !!query ||
     mine ||
@@ -427,41 +446,44 @@ export function Workspace({
             <strong>One step at a time.</strong>
             <p>Small moves make great projects.</p>
           </div>
-          <div className="profile">
-            <button
-              className="profile-link"
-              onClick={() => selectTab("account")}
-              aria-label="My Account"
-              title="My Account"
-            >
-              <span className="avatar">
-                {user.avatar ? (
-                  <img src={user.avatar} alt="" />
-                ) : (
-                  (user.display_name || user.nickname || user.username)
-                    .slice(0, 2)
-                    .toUpperCase()
-                )}
-              </span>
-              <span className="profile-copy">
-                <strong>
-                  {user.display_name || user.nickname || user.username}
-                </strong>
-                <span>
-                  {user.status
-                    ? `${user.status_emoji || ""} ${user.status}`
-                    : `Member ID: ${user.id}`}
+          {!user.is_demo && (
+            <div className="profile">
+              <button
+                className="profile-link"
+                onClick={() => selectTab("account")}
+                aria-label="My Account"
+                title="My Account"
+              >
+                <span className="avatar">
+                  {user.avatar ? (
+                    <img src={user.avatar} alt="" />
+                  ) : (
+                    (user.display_name || user.nickname || user.username)
+                      .slice(0, 2)
+                      .toUpperCase()
+                  )}
                 </span>
-              </span>
-            </button>
-            <button
-              className="icon-button"
-              onClick={onLogout}
-              aria-label="Sign out"
-            >
-              <LogOut size={17} />
-            </button>
-          </div>
+                <span className="profile-copy">
+                  <strong>
+                    {user.display_name || user.nickname || user.username}
+                  </strong>
+                  <span>
+                    {user.status
+                      ? `${user.status_emoji || ""} ${user.status}`
+                      : `Member ID: ${user.id}`}
+                  </span>
+                </span>
+              </button>
+              <button
+                className="icon-button"
+                onClick={onLogout}
+                aria-label="Sign out"
+                disabled={signingOut}
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
+          )}
         </div>
       </aside>
       <div className="main-area">
@@ -498,6 +520,22 @@ export function Workspace({
           </div>
         </header>
         <main className="workspace-main">
+          {user.is_demo && (
+            <section className="demo-banner" aria-label="Demo workspace">
+              <div>
+                <strong>Demo workspace</strong>
+                <p>Explore with fictional data. Your changes are temporary.</p>
+              </div>
+              <button
+                className="button secondary"
+                disabled={signingOut}
+                onClick={onLogout}
+              >
+                <LogOut size={15} />
+                Exit demo
+              </button>
+            </section>
+          )}
           <div className="workspace-error">
             <ErrorNotice error={error} />
             {syncError && (
@@ -569,11 +607,15 @@ export function Workspace({
                 <br />
                 starts with your team.
               </h1>
-              <p>
-                Create a workspace to organize projects and bring your teammates
-                together. Joining an existing team? Share your member ID{" "}
-                <strong>{user.id}</strong> with its admin.
-              </p>
+              {user.is_demo ? (
+                <p>Create a team to keep exploring projects and tasks.</p>
+              ) : (
+                <p>
+                  Create a workspace to organize projects and bring your
+                  teammates together. Joining an existing team? Share your
+                  member ID <strong>{user.id}</strong> with its admin.
+                </p>
+              )}
               <button
                 className="button primary"
                 onClick={() => setEditor({ kind: "organization" })}
@@ -600,7 +642,7 @@ export function Workspace({
                     The people moving {organization.name} forward.
                   </p>
                 </div>
-                {isAdmin && (
+                {isAdmin && !user.is_demo && (
                   <button
                     className="button primary"
                     onClick={() => setEditor({ kind: "member" })}
@@ -672,20 +714,11 @@ export function Workspace({
                                 {member.profile?.avatar ? (
                                   <img src={member.profile.avatar} alt="" />
                                 ) : (
-                                  (
-                                    member.profile?.display_name ||
-                                    member.username
-                                  )
-                                    .slice(0, 2)
-                                    .toUpperCase()
+                                  memberName(member).slice(0, 2).toUpperCase()
                                 )}
                               </span>
                               <div>
-                                <strong>
-                                  {member.profile?.display_name ||
-                                    member.profile?.nickname ||
-                                    member.username}
-                                </strong>
+                                <strong>{memberName(member)}</strong>
                                 {member.profile?.status && (
                                   <p className="member-status">
                                     {member.profile.status_emoji}{" "}
@@ -706,7 +739,7 @@ export function Workspace({
                                   htmlFor={`role-${member.id}`}
                                   className="sr-only"
                                 >
-                                  Role of {member.username}
+                                  Role of {memberName(member)}
                                 </label>
                                 <select
                                   id={`role-${member.id}`}
@@ -731,13 +764,13 @@ export function Workspace({
                               <button
                                 className="icon-button"
                                 disabled={pending !== null || loading}
-                                aria-label={`Remove ${member.username}`}
+                                aria-label={`Remove ${memberName(member)}`}
                                 onClick={() =>
                                   setEditor({
                                     kind: "delete",
                                     resource: "memberships",
                                     id: member.id,
-                                    name: member.username,
+                                    name: memberName(member),
                                   })
                                 }
                               >
@@ -751,7 +784,7 @@ export function Workspace({
                   </table>
                 </div>
               </section>
-              {isAdmin && (
+              {isAdmin && !user.is_demo && (
                 <InvitationManager
                   key={organization.id}
                   organization={organization}
@@ -884,13 +917,15 @@ export function Workspace({
                   </p>
                 </div>
                 <div className="heading-actions">
-                  <button
-                    className="button secondary"
-                    onClick={() => void copyProjectLink()}
-                  >
-                    <Link size={16} />
-                    Copy project link
-                  </button>
+                  {!user.is_demo && (
+                    <button
+                      className="button secondary"
+                      onClick={() => void copyProjectLink()}
+                    >
+                      <Link size={16} />
+                      Copy project link
+                    </button>
+                  )}
                   {isAdmin && (
                     <>
                       {!project.archived_at && (
@@ -1052,7 +1087,7 @@ export function Workspace({
                     <option value="unassigned">Unassigned</option>
                     {members.map((member) => (
                       <option key={member.id} value={member.user}>
-                        {member.username}
+                        {memberName(member)}
                       </option>
                     ))}
                   </select>
@@ -1180,7 +1215,9 @@ export function Workspace({
                       ? "Refreshing your workspace…"
                       : syncError || board.error
                         ? "Reconnecting… your last loaded work is still here."
-                        : "Shared with your team · updates automatically"}
+                        : user.is_demo
+                          ? "Demo workspace"
+                          : "Shared with your team · updates automatically"}
                 </span>
                 <span>
                   {members.length} {members.length === 1 ? "member" : "members"}{" "}

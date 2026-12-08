@@ -27,6 +27,8 @@ class MembershipSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance is None:
+            self.fields["user"].queryset = self.fields["user"].queryset.filter(demo_identity__isnull=True)
         request = self.context.get("request")
         if request:
             self.fields["organization"].queryset = Organization.objects.filter(

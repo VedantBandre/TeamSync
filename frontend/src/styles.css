@@ -759,6 +759,25 @@ h3,
   max-width: 1600px;
   margin: 0 auto;
 }
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--tone-dce6d7);
+  border-radius: 8px;
+  background: var(--mint);
+  color: var(--green);
+  font-size: 13px;
+}
+.demo-banner p {
+  margin-top: 3px;
+  color: var(--muted);
+  line-height: 1.5;
+}
 .workspace-error:not(:has(.error-notice)) {
   display: none;
 }
@@ -1492,6 +1511,14 @@ td select {
 }
 .auth-form-card .button svg:last-child {
   margin-left: auto;
+}
+.auth-demo {
+  margin: -16px 0 23px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.auth-demo .form-hint {
+  margin-top: 8px;
 }
 .auth-switch {
   text-align: center;

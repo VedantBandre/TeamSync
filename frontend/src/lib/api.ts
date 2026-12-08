@@ -1,9 +1,11 @@
-import type { WorkspaceData } from "./types";
+import type { User, WorkspaceData } from "./types";
 import { trackConnection } from "./connection";
 
 interface Tokens {
   access: string;
   refresh: string;
+  demo?: boolean;
+  expires_at?: string;
 }
 const storageKey = "teamsync.session";
 const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
@@ -25,16 +27,25 @@ function readTokens(): Tokens | null {
 export function hasSession() {
   return Boolean(readTokens());
 }
+export function getDemoExpiration() {
+  const tokens = readTokens();
+  return tokens?.demo && tokens.expires_at
+    ? Date.parse(tokens.expires_at)
+    : NaN;
+}
 export function setSession(tokens: Tokens) {
   generation++;
   refreshing = null;
   sessionStorage.setItem(storageKey, JSON.stringify(tokens));
 }
 export function clearSession() {
+  const demo = readTokens()?.demo === true;
   generation++;
   refreshing = null;
   sessionStorage.removeItem(storageKey);
-  window.dispatchEvent(new Event("teamsync:signed-out"));
+  window.dispatchEvent(
+    new CustomEvent("teamsync:signed-out", { detail: demo }),
+  );
 }
 
 function describe(value: unknown): string {
@@ -136,6 +147,7 @@ async function refreshToken(): Promise<string> {
     sessionStorage.setItem(
       storageKey,
       JSON.stringify({
+        ...tokens,
         access: data.access,
         refresh: data.refresh || tokens.refresh,
       }),
@@ -191,6 +203,18 @@ export async function login(username: string, password: string) {
   setSession(tokens);
 }
 
+export async function startDemo(): Promise<User> {
+  const tokens = await request<Tokens>("/demo/", { method: "POST" }, false);
+  setSession({ ...tokens, demo: true });
+  const sessionGeneration = generation;
+  try {
+    return await request<User>("/me/");
+  } catch (failure) {
+    if (generation === sessionGeneration) clearSession();
+    throw failure;
+  }
+}
+
 export async function loadWorkspace(): Promise<WorkspaceData> {
   const [organizations, memberships, projects] = await Promise.all([
     request<WorkspaceData["organizations"]>("/organizations/"),
@@ -205,6 +229,12 @@ export function save<T>(path: string, payload: unknown, method = "POST") {
 }
 
 export async function logout() {
-  await request("/logout/", { method: "POST" });
-  clearSession();
+  const demo = readTokens()?.demo === true;
+  const sessionGeneration = generation;
+  try {
+    await request("/logout/", { method: "POST" });
+  } catch (failure) {
+    if (!demo) throw failure;
+  }
+  if (generation === sessionGeneration) clearSession();
 }

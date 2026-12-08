@@ -51,7 +51,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "accounts.authentication.SessionAuthentication",
-    )
+    ),
+    "DEFAULT_THROTTLE_CLASSES": ("accounts.throttling.DemoWriteThrottle",),
 }
 
 from datetime import timedelta
@@ -67,6 +68,7 @@ AUTH_RATE_LIMITS = {
     "register_ip": (10, 3600), "refresh_ip": (120, 60),
     "reset_ip": (10, 3600), "reset_email": (5, 3600),
     "verify_ip": (10, 3600), "security_ip": (30, 3600),
+    "demo_ip": (30, 60), "demo_global": (120, 3600), "demo_write": (60, 7200),
 }
 
 ROOT_URLCONF = 'config.urls'

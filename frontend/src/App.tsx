@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
 import { Layers3, LoaderCircle } from "lucide-react";
-import { clearSession, hasSession, logout, request } from "./lib/api";
+import {
+  clearSession,
+  getDemoExpiration,
+  hasSession,
+  logout,
+  request,
+} from "./lib/api";
 import type { User } from "./lib/types";
 import { RecoveryConfirmation, type RecoveryLink } from "./components/Recovery";
 import { AuthScreen } from "./components/AuthScreen";
 import { ErrorNotice } from "./components/Form";
 import { AcceptInvitation } from "./components/Invitations";
-import { useWorkspaceLocation } from "./lib/navigation";
+import { navigateWorkspace, useWorkspaceLocation } from "./lib/navigation";
 import { Workspace } from "./components/Workspace";
 
 export default function App() {
@@ -39,10 +45,16 @@ export default function App() {
     : null;
   const [user, setUser] = useState<User | null>(null);
   const [restoring, setRestoring] = useState(hasSession);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const signedOut = () => {
+    const signedOut = (event: Event) => {
+      if (
+        (event as CustomEvent<boolean>).detail &&
+        !new URLSearchParams(window.location.search).has("invite")
+      )
+        navigateWorkspace("/", true);
       setUser(null);
       setRestoring(false);
       setError(null);
@@ -67,8 +79,18 @@ export default function App() {
       active = false;
     };
   }, [attempt]);
+  useEffect(() => {
+    if (!user?.is_demo) return;
+    const timeLeft = getDemoExpiration() - Date.now();
+    if (!Number.isFinite(timeLeft)) return;
+    const timer = window.setTimeout(clearSession, Math.max(timeLeft, 0));
+    return () => window.clearTimeout(timer);
+  }, [user?.is_demo]);
   const signOut = () => {
-    void logout().catch(setError);
+    setSigningOut(true);
+    void logout()
+      .catch(setError)
+      .finally(() => setSigningOut(false));
   };
   if (recoveryLink)
     return (
@@ -115,6 +137,20 @@ export default function App() {
         )}
       </main>
     );
+  if (user?.is_demo && inviteToken)
+    return (
+      <main className="connection-screen">
+        <h1>Sign in to join this team</h1>
+        <p>Exit the demo to continue with your TeamSync account.</p>
+        <button
+          className="button primary"
+          disabled={signingOut}
+          onClick={signOut}
+        >
+          Exit demo
+        </button>
+      </main>
+    );
   return user ? (
     inviteToken ? (
       <AcceptInvitation
@@ -124,11 +160,18 @@ export default function App() {
         onLogout={signOut}
       />
     ) : (
-      <Workspace user={user} onUserChanged={setUser} onLogout={signOut} />
+      <Workspace
+        user={user}
+        onUserChanged={setUser}
+        onLogout={signOut}
+        signingOut={signingOut}
+      />
     )
   ) : (
     <AuthScreen
+      allowDemo={!inviteToken}
       onLogin={(value) => {
+        if (value.is_demo) navigateWorkspace("/", true);
         setError(null);
         setUser(value);
       }}

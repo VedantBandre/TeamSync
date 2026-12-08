@@ -11,6 +11,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from .permissions import is_demo_user
+
 
 def profile_data(user):
     profile = getattr(user, "profile", None)
@@ -36,9 +38,11 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "username", "email"]
 
     def to_representation(self, user):
+        demo = is_demo_user(user)
         return {"id": user.pk, "username": user.username, "email": user.email,
+                "is_demo": demo,
                 "email_verified": hasattr(user, "recovery_email"),
-                "email_recovery_available": settings.EMAIL_RECOVERY_AVAILABLE, **profile_data(user)}
+                "email_recovery_available": settings.EMAIL_RECOVERY_AVAILABLE and not demo, **profile_data(user)}
 
     def validate_avatar(self, value):
         if value is None:

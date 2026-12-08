@@ -3,6 +3,8 @@ from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
+from accounts.activity import activity_name
+from accounts.permissions import IsRegisteredAccount
 from tasks.models import Task, TaskActivity
 
 from .models import Organization, Membership
@@ -30,6 +32,12 @@ class MembershipViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsOrganizationAdminOrReadOnly]
     serializer_class = MembershipSerializer
     queryset = Membership.objects.all()
+
+    def get_permissions(self):
+        permissions = super().get_permissions()
+        if self.action == "create":
+            permissions.append(IsRegisteredAccount())
+        return permissions
 
     def get_queryset(self):
         return Membership.objects.filter(
@@ -62,8 +70,8 @@ class MembershipViewSet(viewsets.ModelViewSet):
         tasks = list(assigned_tasks.select_for_update(of=("self",)).order_by("id"))
         TaskActivity.objects.bulk_create([
             TaskActivity(
-                task=task, actor=self.request.user, actor_name=self.request.user.username,
-                kind="UPDATED", changes={"assigned_to": {"from": instance.user.username, "to": None}},
+                task=task, actor=self.request.user, actor_name=activity_name(self.request.user),
+                kind="UPDATED", changes={"assigned_to": {"from": activity_name(instance.user), "to": None}},
             ) for task in tasks
         ])
         assigned_tasks.update(assigned_to=None)

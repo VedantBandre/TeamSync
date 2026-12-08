@@ -23,6 +23,20 @@ jobs:
       - run: python backend/manage.py check
       - run: python backend/manage.py makemigrations --check --dry-run
       - run: python backend/manage.py test accounts organizations projects tasks config
+      - name: Validate SQLite demo deployment
+        working-directory: backend
+        env:
+          DJANGO_ENV: production
+          DJANGO_SECRET_KEY: ci-check-only-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ-abcdefghijklmnopqrstuvwxyz
+          DJANGO_ALLOWED_HOSTS: api.example.com
+          FRONTEND_ORIGIN: https://app.example.com
+          EMAIL_DELIVERY: disabled
+          DB_ENGINE: sqlite
+          DB_SQLITE_PATH: ${{ runner.temp }}/teamsync.sqlite3
+        run: |
+          python manage.py check --deploy --fail-level WARNING
+          bash bin/release.sh
+          test -s "$DB_SQLITE_PATH"
 
   postgresql:
     runs-on: ubuntu-latest
