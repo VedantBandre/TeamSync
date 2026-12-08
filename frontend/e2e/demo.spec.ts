@@ -4,15 +4,20 @@ import { expect, test } from "@playwright/test";
 test("guests can explore and edit a fresh demo without signing in", async ({
   page,
 }) => {
-  const task = "Review the mobile signup flow";
-  const note = "Checked the signup form on a small screen.";
+  const task = "Add filters to the support queue";
+  const note = "Verified status and priority filters together in staging.";
   await page.goto("/");
   await page.getByRole("button", { name: "Try a demo" }).click();
   const demo = page.getByRole("region", { name: "Demo workspace" });
   await expect(demo).toBeVisible();
-  await page.getByRole("link", { name: "Neighborhood Swap" }).click();
   await expect(
-    page.getByRole("heading", { name: "Neighborhood Swap." }),
+    page.getByRole("heading", { name: "Client Portal v2.", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "WORKSPACE" }).locator("option:checked"),
+  ).toHaveText("E-Corp");
+  await expect(
+    page.getByRole("link", { name: "Platform Reliability", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "My Account" })).toHaveCount(0);
 
@@ -47,14 +52,18 @@ test("guests can explore and edit a fresh demo without signing in", async ({
   await expect(page.getByText("Maya Chen", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add member" })).toHaveCount(0);
   await page.getByRole("button", { name: /Archived projects/ }).click();
-  await expect(page.getByRole("link", { name: "Spring Pop-Up" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Portal v1 Launch" }),
+  ).toBeVisible();
 
   await demo.getByRole("button", { name: "Exit demo" }).click();
   await expect(
     page.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Try a demo" }).click();
-  await page.getByRole("link", { name: "Neighborhood Swap" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Client Portal v2.", exact: true }),
+  ).toBeVisible();
   await expect(status).toHaveValue("IN_PROGRESS");
   await discussion.click();
   await expect(comments.getByText("Maya Chen", { exact: true })).toBeVisible();

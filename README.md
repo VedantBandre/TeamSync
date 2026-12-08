@@ -15,10 +15,9 @@ forward.
 
 ## What you can do
 
-- **Try the demo:** select **Try a demo** on the sign-in screen to open an
-  editable workspace with a fictional team, projects, tasks, and discussions.
-  Each visitor gets a private copy for up to two hours. Exit and start again for
-  a fresh copy.
+- Select **Try a demo** on the sign-in screen to explore an editable workspace
+  for a fictional software firm preparing a client portal release. Each visitor
+  gets a private copy for up to two hours. Exit and start again for a fresh copy.
 - **Organize work:** create teams and projects, assign tasks, set deadlines and
   priorities, and move tasks through To do → In progress → Done. Desktop drag and
   drop and touch-friendly status menus are supported.
