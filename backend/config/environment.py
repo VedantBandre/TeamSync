@@ -1,6 +1,7 @@
 """Environment configuration shared by development, CI, and production."""
 import os
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
@@ -65,8 +66,16 @@ def configuration(base_dir, environ=None):
         return values
 
     engine = env.get("DB_ENGINE", "postgresql" if production else "sqlite").strip()
-    if engine == "sqlite" and not production:
-        database = {"ENGINE": "django.db.backends.sqlite3", "NAME": base_dir / "db.sqlite3"}
+    if engine == "sqlite":
+        name = required("DB_SQLITE_PATH") if production else env.get("DB_SQLITE_PATH")
+        path = Path(name) if name is not None else base_dir / "db.sqlite3"
+        if not path.is_absolute():
+            raise ImproperlyConfigured("DB_SQLITE_PATH must be an absolute file path.")
+        database = {"ENGINE": "django.db.backends.sqlite3", "NAME": path}
+        if production:
+            # Acquire the write lock at the start of atomic blocks so SQLite
+            # can wait for an existing writer instead of failing on lock upgrade.
+            database["OPTIONS"] = {"timeout": 10, "transaction_mode": "IMMEDIATE"}
     elif engine == "postgresql":
         sslmode = env.get("DB_SSLMODE", "require" if production else "disable")
         modes = ("disable", "allow", "prefer", "require", "verify-ca", "verify-full")
@@ -83,7 +92,7 @@ def configuration(base_dir, environ=None):
             "OPTIONS": {"sslmode": sslmode, "connect_timeout": 10},
         }
     else:
-        raise ImproperlyConfigured("DB_ENGINE must be sqlite (development only) or postgresql.")
+        raise ImproperlyConfigured("DB_ENGINE must be sqlite or postgresql.")
 
     config = {
         "DEBUG": debug, "SECRET_KEY": secret, "ALLOWED_HOSTS": hosts,

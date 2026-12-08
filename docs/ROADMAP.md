@@ -13,14 +13,14 @@
 - Server-owned login sessions, password changes, and verified email recovery.
 - Free Render deployment support before email-provider setup.
 - Responsive board column sizing and mobile layout improvements.
+- Slow-server feedback, task paging and filters, background refresh notices,
+  and confirmed account deletion that preserves shared work.
 
-## Current branch: workspace reliability
+## Guest demo
 
-`dev/workspace-reliability` adds slow-server feedback, bounded task paging and
-server-side filters, periodic board/discussion refresh with in-app notices,
-and confirmed account deletion that preserves shared work and team ownership.
-Database-provider selection is deferred at the user's request. This branch
-requires the new task indexes migration; merge and deploy after CI passes.
+`dev/guest-demo` adds an editable fictional workspace and switches the free
+Render Blueprint to SQLite. Each guest gets a fresh copy. The demo recreates
+its data after a service reset, and PostgreSQL remains supported.
 
 ## Current status: deployed demo
 
@@ -33,23 +33,17 @@ these were not part of the live smoke test.
 Resend delivery is not configured, so live email verification/recovery is
 disabled. Password changes remain available. See [deployment setup](VERCEL_RENDER.md).
 
-Render web/database plans are explicitly free; paid provisioning and upgrades
-are not authorized. The free database's 30-day expiry makes this a temporary
-demo. A longer-lived free database, backups with a restore check, and monitoring
-remain unfinished.
-
 ## Next milestones, in order
 
-1. **Deployment follow-through:** configure a verified Resend sender, test live
-   recovery, select a longer-lived free database, and prepare backups/restore and
-   monitoring. Validate invitations, role protection, and archive/task writes on
-   the actual deployed PostgreSQL database before relying on it for ongoing work.
+1. **Deployment follow-through:** verify the guest flow after the SQLite
+   deployment. Configure a verified Resend sender and test live recovery on a
+   deployment with durable storage. Validate invitations, role protection, and
+   archive and task writes on that deployment before relying on it for ongoing
+   work.
 2. **Larger workspaces:** extend paging/scoping to team/project/member lists if
-   needed, and measure search performance on larger datasets. Task paging and
-   server-side filters are implemented on the current branch.
+   needed, and measure search performance on larger datasets.
 3. **Collaboration follow-through:** persistent notification inboxes and instant
-   push updates if usage warrants them. Periodic refresh and in-app notices are
-   implemented on the current branch.
+   push updates if usage warrants them.
 
 Each milestone starts from updated main on a focused `dev/<topic>` branch. Use
 `fix/<topic>` for isolated bug fixes. Run relevant checks, push the branch, and

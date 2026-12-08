@@ -1,21 +1,17 @@
 # Deploy TeamSync with Vercel, Render, and Resend
 
-This is the selected deployment architecture: Vercel serves the frontend, and
-Render serves Django and its private PostgreSQL database. No Vercel Services
-configuration or service bindings are needed. The browser calls Render over HTTPS
-with bearer tokens. The current folder structure already supports this split.
+Vercel serves the frontend. The browser calls the Django API on Render over
+HTTPS with bearer tokens. The Render Blueprint, `render.yaml`, defines one free
+web service in Frankfurt with a local SQLite database. PostgreSQL remains
+available for deployments that need separately hosted storage.
 
-The frontend runs on Vercel; Django and PostgreSQL run on Render in Frankfurt.
-`render.yaml` is a reviewable deployment template, not evidence of a live deployment.
-Both resources explicitly select `plan: free`; the database has a fixed 1 GB limit.
-No resources are created by committing this file, and no paid upgrades are
-authorized. This is a free demo deployment, with these provider limits:
-
-- The API sleeps after 15 minutes of inactivity; waking it can take about a minute.
-- Free Render PostgreSQL expires after 30 days and has no managed backups.
-  Export any data you want to keep before expiry. After the grace period, Render
-  deletes the expired database. A longer-lived deployment needs a separate free
-  PostgreSQL provider and private credential configuration; do not upgrade to paid.
+- The API spins down after 15 minutes of inactivity. Waking it can take about a
+  minute.
+- SQLite stores changes on the service's local filesystem. Render erases those
+  files when the free instance spins down, restarts, or redeploys. The next
+  **Try a demo** creates a fresh fictional workspace. Keep data you need long
+  term in PostgreSQL or use SQLite on a persistent disk on a supported plan.
+  [Render filesystem limits](https://render.com/docs/free#local-files-lost-on-redeploy).
 - Free services have no pre-deploy command or dashboard/SSH shell.
 - Free hours, bandwidth and build minutes are workspace-wide limits. Existing
   services share them. A free compute plan alone does not prevent usage charges
@@ -67,19 +63,19 @@ requests. The app removes the fragment on opening, and requires explicit
 confirmation before consuming a link. If you refresh that confirmation screen,
 reopen the link from the email.
 
-## 3. Create the Render backend/database
+## 3. Configure the Render API
 
-After merging account security and the deployment configuration to main, create a Render Blueprint
-from this repository. Verify **both** the web service and database show **Free**
-before applying. If a free database is unavailable (only one is allowed per
-workspace), stop; do not accept a paid substitute or reuse another app's database.
-The service uses `backend` as its root, two Gunicorn workers, WhiteNoise for
-Django admin/static assets, PostgreSQL 17, and `/health/` for health checks.
-The free-compatible start command runs migrations and expired-auth cleanup before
-starting Gunicorn. A failure stops startup. This preparation runs on restarts too;
-migrations are repeatable and apply only pending changes. Keep schema migrations
-compatible with the previous deployment during a rollout. This configuration is
-for a single free service, not independently scaled app instances.
+After merging the deployment configuration into `main`, sync the existing
+Render Blueprint or create one for a new deployment. The Blueprint uses
+`backend` as the root, WhiteNoise for Django static assets, and `/health/` for
+health checks. It sets `DB_ENGINE=sqlite`,
+`DB_SQLITE_PATH=/tmp/teamsync.sqlite3`, and `TEAMSYNC_WEB_WORKERS=1`. For an API
+service managed directly in the Render dashboard, set those three variables on
+its Environment page and use `bash bin/start-free.sh` as the start command.
+
+The start command applies pending migrations and cleans up expired sessions
+before Gunicorn starts. It runs on every startup, including after the database
+file is erased. SQLite uses one synchronous worker to keep writes serialized.
 
 Enter the prompted private configuration:
 
@@ -95,19 +91,19 @@ hostname when `RENDER=true`. Wildcards and malformed provider hostnames are
 rejected. If you add a custom API domain later, set its exact hostname in
 `DJANGO_ALLOWED_HOSTS`; the original Render hostname remains allowed too.
 
-The Blueprint injects database credentials from its private Render database.
-External database connections are disabled by default. No existing SQLite data
-is automatically transferred. `DJANGO_TRUST_PROXY=true` is for Render's managed
-HTTPS proxy only; do not reuse it behind an unsanitized proxy. Render may assign a
-suffix to the service hostname: use the actual hostname displayed in its dashboard
-for the Vercel API URL. Keep secrets stable between releases.
+When switching an existing PostgreSQL deployment, export any records you want
+to keep while the old database is still reachable. The SQLite database starts
+fresh. Render keeps the existing PostgreSQL resource when its definition is
+removed from the Blueprint. The SQLite settings take precedence over old
+PostgreSQL connection variables. [Render Blueprint resource lifecycle](https://render.com/docs/infrastructure-as-code#deleting-resources).
 
-The API rate limiter uses database counters shared across workers and
-`REMOTE_ADDR`, ignoring untrusted forwarded headers. Behind Render this may group
-visitors by proxy address; account/email limits still apply separately. This is a
-conservative personal-deployment default, not a DDoS service. Validate actual
-proxy behavior before expanding to a multi-user public service; add trusted edge
-controls rather than blindly trusting user-supplied forwarding headers.
+Use `DJANGO_TRUST_PROXY=true` behind Render's managed HTTPS proxy. For the Vercel
+API URL, use the actual hostname displayed in the Render dashboard, including
+any suffix. Keep secrets stable between releases.
+
+The API rate limiter uses database counters and `REMOTE_ADDR`. Behind Render,
+the address may group visitors by proxy, while account and email limits still
+apply separately. The free instance resets its counters with the SQLite file.
 
 ## 4. Connect Vercel to the API
 
@@ -123,8 +119,8 @@ have API access unless their exact origins are explicitly configured.
 Open the Vercel URL and choose **Try a demo**. Confirm that the sample board opens
 without credentials. Move a task and reload to check that the change survives in
 the current tab. Exit, reopen the demo, and check that the board starts fresh.
-Guest data uses the existing Django database and expires after two hours. The
-demo uses the same API and cold-start behavior as the rest of the app.
+Guest sessions last up to two hours. If Render spins down sooner, reopening the
+demo creates a new copy of the sample board.
 
 Create an account to check sign-in, sign-out, profile editing,
 and authenticated password change (which signs out every session). When email is
@@ -137,31 +133,24 @@ Check `https://<render-host>/health/` returns `{"status":"ok"}` and `/admin/`
 loads its static styles. Use the dashboard's deploy logs without enabling request
 body, Authorization header, invitation-query, or authentication-link logging.
 
-Enable Render failure notifications. Check health when testing the deployment;
-do not use artificial traffic to keep the free API awake. The free database has
-no provider backups: keep private exports outside the service's ephemeral
-filesystem and test restoring them into a separate local PostgreSQL instance.
-For an export, temporarily allow only your own IP in database external access,
-use the provider's external TLS connection credentials privately with `pg_dump`,
-then remove that IP rule. Never commit exports or credentials. Export before the
-30-day expiry; free Render PostgreSQL is not durable hosting for valuable data.
-Keep a record of the deployed commit
-and the previous successful release. Application rollback does not undo database
-migrations; restore/forward-fix database changes deliberately.
+Enable Render failure notifications and record the deployed commit. If you use
+PostgreSQL for durable workspaces, keep private database exports outside the
+service and test restoring them into a separate database. A code rollback and
+database restore are separate operations.
 
 Expired sessions and old rate counters are cleaned on startup. The free service
 has no Render shell or paid cron configured. Keep the app's `/admin/` credentials
 private; account API rate limits do not cover Django's admin login.
 
-For a portfolio link that should last beyond Render's 30-day database window,
-Neon Free is one PostgreSQL option with no plan time limit. To switch, replace the
-Blueprint's `fromDatabase` bindings with private Render environment variables
-`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from the external
-database, and keep `DB_SSLMODE=require` or stronger. Restore any data you want to
-keep before switching, and verify `/health/` and the guest flow after redeploying.
-Render's web-service cold starts and outbound usage limits still apply.
-[Neon plans](https://neon.com/pricing) ·
-[PostgreSQL connection guide](https://neon.com/docs/connect/connect-from-any-app).
+## Optional PostgreSQL deployment
+
+Set `DB_ENGINE=postgresql` in the Blueprint or service configuration and set
+`TEAMSYNC_WEB_WORKERS=2` to use the standard worker count. Supply `DB_HOST`,
+`DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` privately. Leave
+`DB_SSLMODE` at `require` or use stronger verification. Free Render PostgreSQL
+expires after 30 days, so choose a database with suitable retention if you need
+ongoing storage. Verify `/health/` and the guest flow after deploying.
+[Render's free PostgreSQL limits](https://render.com/docs/free#free-postgres).
 
 Sources: [Render Django deployment](https://render.com/docs/deploy-django),
 [Blueprint reference](https://render.com/docs/blueprint-spec),
