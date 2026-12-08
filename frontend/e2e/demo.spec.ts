@@ -1,0 +1,62 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("guests can explore and edit a fresh demo without signing in", async ({
+  page,
+}) => {
+  const task = "Review the mobile signup flow";
+  const note = "Checked the signup form on a small screen.";
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  const demo = page.getByRole("region", { name: "Demo workspace" });
+  await expect(demo).toBeVisible();
+  await page.getByRole("link", { name: "Neighborhood Swap" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Neighborhood Swap." }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "My Account" })).toHaveCount(0);
+
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(accessibility.violations.map(({ id }) => id)).toEqual([]);
+
+  const status = page.getByLabel(`Status of ${task}`);
+  await expect(status).toHaveValue("IN_PROGRESS");
+  await status.selectOption("DONE");
+  await expect(status).toHaveValue("DONE");
+  const discussion = page.getByRole("button", {
+    name: `Comments and activity for ${task}`,
+  });
+  const comments = page.getByRole("region", { name: /^Comments/ });
+  await discussion.click();
+  await expect(comments.getByText("Maya Chen", { exact: true })).toBeVisible();
+  await page.getByLabel("Add a comment").fill(note);
+  await page.getByRole("button", { name: "Post comment" }).click();
+  await expect(page.getByText(note, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close dialog" }).click();
+
+  await page.reload();
+  await expect(demo).toBeVisible();
+  await expect(status).toHaveValue("DONE");
+  await discussion.click();
+  await expect(page.getByText(note, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close dialog" }).click();
+
+  await page.getByRole("button", { name: /Team members/ }).click();
+  await expect(page.getByText("Maya Chen", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add member" })).toHaveCount(0);
+  await page.getByRole("button", { name: /Archived projects/ }).click();
+  await expect(page.getByRole("link", { name: "Spring Pop-Up" })).toBeVisible();
+
+  await demo.getByRole("button", { name: "Exit demo" }).click();
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  await page.getByRole("link", { name: "Neighborhood Swap" }).click();
+  await expect(status).toHaveValue("IN_PROGRESS");
+  await discussion.click();
+  await expect(comments.getByText("Maya Chen", { exact: true })).toBeVisible();
+  await expect(comments.getByText(note, { exact: true })).toHaveCount(0);
+});

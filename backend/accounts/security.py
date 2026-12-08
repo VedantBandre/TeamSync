@@ -14,7 +14,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, ValidationError
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.utils import get_md5_hash_password
@@ -22,6 +22,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .authentication import SessionObtainSerializer, SessionRefreshSerializer
 from .models import EmailChallenge, LoginSession, RecoveryEmail
+from .permissions import IsRegisteredAccount, is_demo_user
 from .throttling import AccountThrottle
 
 logger = logging.getLogger(__name__)
@@ -87,6 +88,7 @@ class VerifyConfirmInput(serializers.Serializer):
 
 
 class SecurityView(APIView):
+    permission_classes = [IsAuthenticated, IsRegisteredAccount]
     throttle_classes = [AccountThrottle]
     auth_scope = "security"
 
@@ -109,6 +111,8 @@ class RefreshView(TokenRefreshView):
 
 
 class LogoutView(SecurityView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
         LoginSession.objects.filter(pk=request.auth["sid"], user=request.user).update(revoked=True)
         return Response(status=204)
@@ -154,7 +158,7 @@ class VerifyConfirmView(PublicSecurityView):
             data = signing.loads(form.validated_data["token"], salt="accounts.verify", max_age=3600)
             user = User.objects.select_for_update().get(pk=data["user"], is_active=True)
             challenge = EmailChallenge.objects.select_for_update().get(user=user, nonce=data["nonce"])
-            if data["password"] != get_md5_hash_password(user.password):
+            if is_demo_user(user) or data["password"] != get_md5_hash_password(user.password):
                 raise ValueError()
         except (signing.BadSignature, User.DoesNotExist, EmailChallenge.DoesNotExist, KeyError, ValueError, TypeError):
             raise ValidationError({"detail": "This verification link is invalid or expired. Request a new one from My Account."})
@@ -198,7 +202,7 @@ class ResetConfirmView(PublicSecurityView):
             user = User.objects.select_for_update().get(pk=uid, is_active=True)
         except (ValueError, TypeError, UnicodeDecodeError, User.DoesNotExist, OverflowError):
             raise ValidationError({"detail": "This reset link is invalid or expired. Request a new one."})
-        if not RecoveryEmail.objects.filter(user=user).exists() or not default_token_generator.check_token(user, form.validated_data["token"]):
+        if is_demo_user(user) or not RecoveryEmail.objects.filter(user=user).exists() or not default_token_generator.check_token(user, form.validated_data["token"]):
             raise ValidationError({"detail": "This reset link is invalid or expired. Request a new one."})
         password(user, form.validated_data["new_password"])
         user.set_password(form.validated_data["new_password"])

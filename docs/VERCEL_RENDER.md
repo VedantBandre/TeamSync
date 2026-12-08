@@ -120,7 +120,13 @@ have API access unless their exact origins are explicitly configured.
 
 ## 5. Verify the live application
 
-Open the Vercel URL and create an account. Check sign-in, sign-out, profile editing,
+Open the Vercel URL and choose **Try a demo**. Confirm that the sample board opens
+without credentials. Move a task and reload to check that the change survives in
+the current tab. Exit, reopen the demo, and check that the board starts fresh.
+Guest data uses the existing Django database and expires after two hours. The
+demo uses the same API and cold-start behavior as the rest of the app.
+
+Create an account to check sign-in, sign-out, profile editing,
 and authenticated password change (which signs out every session). When email is
 disabled, confirm My Account states recovery is not configured and no verification
 form appears. After enabling Resend, request and verify a recovery email, then
@@ -146,6 +152,16 @@ migrations; restore/forward-fix database changes deliberately.
 Expired sessions and old rate counters are cleaned on startup. The free service
 has no Render shell or paid cron configured. Keep the app's `/admin/` credentials
 private; account API rate limits do not cover Django's admin login.
+
+For a portfolio link that should last beyond Render's 30-day database window,
+Neon Free is one PostgreSQL option with no plan time limit. To switch, replace the
+Blueprint's `fromDatabase` bindings with private Render environment variables
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from the external
+database, and keep `DB_SSLMODE=require` or stronger. Restore any data you want to
+keep before switching, and verify `/health/` and the guest flow after redeploying.
+Render's web-service cold starts and outbound usage limits still apply.
+[Neon plans](https://neon.com/pricing) ·
+[PostgreSQL connection guide](https://neon.com/docs/connect/connect-from-any-app).
 
 Sources: [Render Django deployment](https://render.com/docs/deploy-django),
 [Blueprint reference](https://render.com/docs/blueprint-spec),

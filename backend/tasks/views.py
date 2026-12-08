@@ -10,6 +10,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.activity import activity_name
 from projects.archiving import require_active_project
 from projects.models import Project
 from .filtering import filter_tasks, positive_id
@@ -73,7 +74,7 @@ class TaskViewSet(viewsets.ModelViewSet):
 
     def record(self, task, kind, changes=None):
         TaskActivity.objects.create(
-            task=task, actor=self.request.user, actor_name=self.request.user.username,
+            task=task, actor=self.request.user, actor_name=activity_name(self.request.user),
             kind=kind, changes=changes or {},
         )
 
@@ -88,7 +89,7 @@ class TaskViewSet(viewsets.ModelViewSet):
         return {
             "title": task.title, "description": task.description,
             "status": task.status, "priority": task.priority,
-            "assigned_to": task.assigned_to.username if task.assigned_to else None,
+            "assigned_to": activity_name(task.assigned_to) if task.assigned_to else None,
             "due_date": task.due_date.astimezone(timezone.utc).isoformat() if task.due_date else None,
         }
 
@@ -123,7 +124,7 @@ class TaskViewSet(viewsets.ModelViewSet):
         serializer = TaskCommentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
-            serializer.save(task=task, author=request.user, author_name=request.user.username)
+            serializer.save(task=task, author=request.user, author_name=activity_name(request.user))
             self.record(task, "COMMENT_ADDED")
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 

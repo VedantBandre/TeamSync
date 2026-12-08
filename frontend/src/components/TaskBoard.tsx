@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import type { Membership, Task, TaskStatus, TaskCounts } from "../lib/types";
-import { priorities, statuses } from "../lib/types";
+import { memberName, priorities, statuses } from "../lib/types";
 
 export function TaskBoard({
   tasks,
@@ -98,6 +98,7 @@ export function TaskBoard({
                 const assignee = members.find(
                   (member) => member.user === task.assigned_to,
                 );
+                const assigneeName = assignee && memberName(assignee);
                 const date = task.due_date ? new Date(task.due_date) : null;
                 const overdue =
                   date && date.getTime() < Date.now() && task.status !== "DONE";
@@ -191,15 +192,15 @@ export function TaskBoard({
                         </time>
                       )}
                       <span
-                        className={`assignee ${assignee ? "" : "unassigned"}`}
-                        title={assignee?.username || "Unassigned"}
+                        className={`assignee ${assigneeName ? "" : "unassigned"}`}
+                        title={assigneeName || "Unassigned"}
                       >
-                        {assignee ? (
+                        {assigneeName ? (
                           <>
                             <span className="avatar tiny">
-                              {assignee.username.slice(0, 2).toUpperCase()}
+                              {assigneeName.slice(0, 2).toUpperCase()}
                             </span>
-                            {assignee.username}
+                            {assigneeName}
                           </>
                         ) : (
                           "Unassigned"

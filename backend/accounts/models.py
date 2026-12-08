@@ -21,6 +21,13 @@ class LoginSession(models.Model):
     revoked = models.BooleanField(default=False)
 
 
+class DemoIdentity(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="demo_identity",
+    )
+    expires_at = models.DateTimeField(db_index=True)
+
+
 class RecoveryEmail(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recovery_email")
     # Stored casefolded; legacy User.email values are never automatically trusted.

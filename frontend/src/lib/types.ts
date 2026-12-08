@@ -11,6 +11,7 @@ export interface User extends Profile {
   email: string;
   email_verified?: boolean;
   email_recovery_available?: boolean;
+  is_demo?: boolean;
 }
 export interface Organization {
   id: number;
@@ -25,6 +26,9 @@ export interface Membership {
   username: string;
   organization: number;
   role: "ADMIN" | "MEMBER";
+}
+export function memberName({ profile, username }: Membership) {
+  return profile?.display_name || profile?.nickname || username;
 }
 export interface Project {
   archived_at: string | null;

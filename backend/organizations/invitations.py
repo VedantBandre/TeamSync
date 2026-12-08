@@ -13,6 +13,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsRegisteredAccount
+
 from .models import Invitation, Membership, Organization
 from .permissions import is_admin
 
@@ -60,7 +62,7 @@ class NoStoreMixin:
 
 
 class InvitationViewSet(NoStoreMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsRegisteredAccount]
     serializer_class = InvitationSerializer
     pagination_class = InvitationPagination
     queryset = Invitation.objects.all()
@@ -109,7 +111,7 @@ class InvitationTokenSerializer(serializers.Serializer):
 
 
 class InvitationLookupView(NoStoreMixin, APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsRegisteredAccount]
     accept = False
 
     @transaction.atomic

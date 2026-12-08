@@ -9,7 +9,7 @@ from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.utils import get_md5_hash_password
+from rest_framework_simplejwt.utils import datetime_to_epoch, get_md5_hash_password
 
 from .models import LoginSession
 
@@ -30,6 +30,23 @@ class SessionAuthentication(JWTAuthentication):
         return user
 
 
+def access_for_session(refresh, session):
+    access = refresh.access_token
+    access["exp"] = min(access["exp"], datetime_to_epoch(session.expires_at))
+    return str(access)
+
+
+def issue_session_tokens(user, *, expires_at=None):
+    refresh = RefreshToken.for_user(user)
+    if expires_at is None:
+        expires_at = datetime.fromtimestamp(refresh["exp"], tz=datetime_timezone.utc)
+    else:
+        refresh["exp"] = datetime_to_epoch(expires_at)
+    session = LoginSession.objects.create(user=user, expires_at=expires_at)
+    refresh["sid"] = str(session.pk)
+    return {"refresh": str(refresh), "access": access_for_session(refresh, session)}
+
+
 class SessionObtainSerializer(TokenObtainPairSerializer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -43,10 +60,7 @@ class SessionObtainSerializer(TokenObtainPairSerializer):
         user = User.objects.select_for_update().get(pk=self.user.pk)
         if not user.is_active or not user.check_password(attrs["password"]):
             raise AuthenticationFailed("Unable to sign in with these credentials.")
-        refresh = RefreshToken.for_user(user)
-        session = LoginSession.objects.create(user=user, expires_at=datetime.fromtimestamp(refresh["exp"], tz=datetime_timezone.utc))
-        refresh["sid"] = str(session.pk)
-        return {"refresh": str(refresh), "access": str(refresh.access_token)}
+        return issue_session_tokens(user)
 
 
 class SessionRefreshSerializer(TokenRefreshSerializer):
@@ -59,5 +73,5 @@ class SessionRefreshSerializer(TokenRefreshSerializer):
             raise AuthenticationFailed("This session has ended. Please sign in again.")
         if refresh.get("hash_password") != get_md5_hash_password(user.password):
             raise AuthenticationFailed("This session has ended. Please sign in again.")
-        active_session(refresh, user, lock=True)
-        return {"access": str(refresh.access_token)}
+        session = active_session(refresh, user, lock=True)
+        return {"access": access_for_session(refresh, session)}

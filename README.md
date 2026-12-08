@@ -15,6 +15,10 @@ forward.
 
 ## What you can do
 
+- **Try the demo:** select **Try a demo** on the sign-in screen to open an
+  editable workspace with a fictional team, projects, tasks, and discussions.
+  Each visitor gets a private copy for up to two hours. Exit and start again for
+  a fresh copy.
 - **Organize work:** create teams and projects, assign tasks, set deadlines and
   priorities, and move tasks through To do → In progress → Done. Desktop drag and
   drop and touch-friendly status menus are supported.
@@ -38,8 +42,8 @@ forward.
 
 ## A closer look
 
-Screenshots come from the actual app using fictional demo data in a separate
-local test database. No demo accounts or projects are added during normal setup.
+Screenshots come from the actual app using fictional data. The guest demo
+creates its sample workspace on demand.
 
 <details>
 <summary>Dark mode</summary>
@@ -115,9 +119,10 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Create an account, sign in, then create your first
-team and project. The frontend forwards `/api` requests to Django on port 8000.
-Local setup needs no environment file and stores data in `backend/db.sqlite3`.
+Open **http://127.0.0.1:5173/**. Choose **Try a demo** to explore the sample
+workspace, or create an account to start your own team and project. The frontend
+forwards `/api` requests to Django on port 8000. Local setup needs no environment
+file and stores data in `backend/db.sqlite3`.
 
 For optional Django admin access:
 
@@ -173,6 +178,7 @@ The API accepts JSON. Protected routes require
 | Routes | Purpose |
 | --- | --- |
 | `/api/register/`, `/api/token/`, `/api/token/refresh/` | Registration and authentication |
+| `/api/demo/` | Start a temporary guest session and create a private sample workspace |
 | `/api/me/`, `/api/logout/`, `/api/password/change/` | Profile and account access |
 | `/api/account/deletion/` | Inspect team blockers (GET), then confirm deletion (POST) |
 | `/api/organizations/`, `/api/memberships/` | Teams and membership management |
