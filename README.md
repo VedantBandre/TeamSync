@@ -11,7 +11,7 @@ forward.
 [Deployment guide](docs/VERCEL_RENDER.md) ·
 [Roadmap](docs/ROADMAP.md)
 
-![E-Corp’s Client Portal v2 board in light mode, with tasks across To do, In progress, and Done](docs/screenshots/board-light.png)
+![TeamSync in dark mode showing the Client Portal v2 sprint, with three of nine tasks complete](docs/screenshots/board-dark.png)
 
 ## What you can do
 
@@ -41,41 +41,45 @@ forward.
 
 ## A closer look
 
-The workspace screenshots show the fictional E-Corp team. Select **Try a demo**
-on the sign-in screen to open your own copy.
+These screenshots follow the fictional E-Corp team through a release sprint.
+Select **Try a demo** on the [sign-in screen](https://team-sync-omega-ruby.vercel.app/)
+to open a private copy. Choose the moon icon to match the dark theme shown here.
 
 <details>
-<summary>Dark mode in German</summary>
+<summary>Project board in German</summary>
 
-![E-Corp’s Client Portal v2 board with German controls in dark mode](docs/screenshots/board-dark.png)
+Select **DE** to switch the interface and dates to German. Task titles and
+comments stay in their original language.
+
+![The same sprint with German filters, dates, and the columns Zu erledigen, In Arbeit, and Erledigt](docs/screenshots/board-de.png)
 
 </details>
 
 <details>
 <summary>Task discussion and activity</summary>
 
-![Comments and activity for E-Corp’s support queue filtering task](docs/screenshots/task-discussion.png)
+![The support queue task open beside the board with two comments and a history of status changes](docs/screenshots/task-discussion.png)
 
 </details>
 
 <details>
 <summary>Team members</summary>
 
-![E-Corp’s team members page showing the guest and fictional teammates](docs/screenshots/team-members.png)
+![E-Corp’s four team members with their availability, member IDs, and role selectors](docs/screenshots/team-members.png)
 
 </details>
 
 <details>
 <summary>Mobile board</summary>
 
-<img src="docs/screenshots/board-mobile.png" alt="E-Corp’s Client Portal v2 board on a 390-pixel-wide phone viewport with stacked task columns" width="390" />
+<img src="docs/screenshots/board-mobile.png" alt="The mobile board with project tabs, filters and a task card with a status menu" width="390" />
 
 </details>
 
 <details>
 <summary>Sign-in screen</summary>
 
-![TeamSync sign-in screen with a Try a demo button](docs/screenshots/sign-in.png)
+![TeamSync sign-in screen with a demo preview, Try a demo button, and language and theme switches](docs/screenshots/sign-in.png)
 
 </details>
 
