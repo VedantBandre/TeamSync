@@ -155,18 +155,20 @@ export function WorkspaceNavigation({
         )}
       </header>
       <nav className="workspace-nav" aria-label={t("Workspace navigation")}>
-        {destinations.map(({ tab, label, icon: Icon }) => (
-          <button
-            key={tab}
-            className="nav-item"
-            aria-current={current === tab ? "page" : undefined}
-            onClick={() => onTabChange(tab)}
-            disabled={!organization && tab !== "board"}
-          >
-            <Icon size={21} />
-            {t(label)}
-          </button>
-        ))}
+        <div className="workspace-nav-items">
+          {destinations.map(({ tab, label, icon: Icon }) => (
+            <button
+              key={tab}
+              className="nav-item"
+              aria-current={current === tab ? "page" : undefined}
+              onClick={() => onTabChange(tab)}
+              disabled={!organization && tab !== "board"}
+            >
+              <Icon size={21} />
+              {t(label)}
+            </button>
+          ))}
+        </div>
       </nav>
     </>
   );
