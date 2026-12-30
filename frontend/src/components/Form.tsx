@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 import { ApiError } from "../lib/api";
+import { useLanguage } from "../i18n";
 
 export function ErrorNotice({ error }: { error: unknown }) {
+  const { translateMessage } = useLanguage();
   if (!error) return null;
   const text =
     error instanceof Error
@@ -11,7 +13,7 @@ export function ErrorNotice({ error }: { error: unknown }) {
   return (
     <div className="error-notice" role="alert">
       <AlertCircle size={18} />
-      <span>{text}</span>
+      <span>{translateMessage(text)}</span>
     </div>
   );
 }
@@ -26,6 +28,7 @@ export function Field({
   error?: unknown;
   children: ReactNode;
 }) {
+  const { translateMessage } = useLanguage();
   const message = error instanceof ApiError ? error.fields[name] : undefined;
   return (
     <div className="field">
@@ -33,7 +36,7 @@ export function Field({
       {children}
       {message && (
         <p className="field-error" id={`${name}-error`}>
-          {message}
+          {translateMessage(message)}
         </p>
       )}
     </div>
@@ -41,13 +44,16 @@ export function Field({
 }
 export function SubmitButton({
   busy,
+  busyLabel,
   children,
   disabled = false,
 }: {
   disabled?: boolean;
   busy: boolean;
+  busyLabel?: string;
   children: ReactNode;
 }) {
+  const { t } = useLanguage();
   return (
     <button
       className="button primary"
@@ -55,7 +61,7 @@ export function SubmitButton({
       disabled={busy || disabled}
     >
       {busy && <LoaderCircle size={16} className="spin" />}
-      {busy ? "Saving…" : children}
+      {busy ? (busyLabel ?? t("Saving…")) : children}
     </button>
   );
 }

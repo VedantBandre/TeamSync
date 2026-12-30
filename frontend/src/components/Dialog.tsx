@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useLanguage } from "../i18n";
 
 export function Dialog({
   title,
@@ -12,8 +13,9 @@ export function Dialog({
   onClose: () => void;
   busy?: boolean;
 }) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
@@ -33,7 +35,8 @@ export function Dialog({
         <button
           type="button"
           className="icon-button"
-          aria-label="Close dialog"
+          aria-label={t("Close dialog")}
+          title={t("Close dialog")}
           onClick={onClose}
           disabled={busy}
         >

@@ -1,0 +1,174 @@
+.account-header {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.account-id {
+  color: var(--muted);
+  font-size: 13px;
+}
+.account-id strong {
+  color: var(--text);
+  font-family: var(--mono);
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
+  gap: 16px;
+}
+.panel.account-panel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(16px, 1.6vw, 24px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-panel > h2,
+.account-photo-row,
+.account-status-heading,
+.account-saved,
+.photo-actions,
+.status-presets,
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account-panel > h2 svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.account-panel .muted {
+  font-size: 13px;
+}
+.account-panel fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.account-panel .account-section {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.account-fields,
+.deletion-fields {
+  display: grid;
+  gap: 14px;
+}
+.account-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.password-fields .field:first-child {
+  grid-column: 1 / -1;
+}
+.account-panel form > .button {
+  justify-self: end;
+}
+.account-photo-row {
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.avatar.account-avatar {
+  width: 68px;
+  height: 68px;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.photo-actions,
+.status-presets,
+.profile-actions {
+  flex-wrap: wrap;
+}
+.photo-actions {
+  margin-bottom: 6px;
+}
+.photo-picker {
+  position: relative;
+}
+.photo-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-picker:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.photo-picker:has(:disabled) {
+  opacity: 0.55;
+}
+.photo-actions .text-button {
+  color: var(--fail);
+}
+.account-status-heading {
+  justify-content: space-between;
+}
+.status-presets {
+  margin-block: 14px;
+}
+.status-presets .button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.account-fields.status-fields {
+  grid-template-columns: 102px minmax(0, 1fr);
+}
+.profile-actions {
+  margin-top: auto;
+  justify-content: flex-end;
+}
+.account-saved {
+  font-size: 13px;
+  color: var(--ok);
+  margin-right: auto;
+}
+.account-panel.account-danger {
+  margin-top: 16px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.account-danger > div {
+  flex: 1 1 330px;
+}
+.deletion-blockers {
+  background: var(--alert-soft);
+  color: var(--alert);
+  padding: 14px;
+  border-radius: var(--control-radius);
+}
+.deletion-blockers ul {
+  margin-block: 12px;
+  padding-left: 20px;
+}
+.deletion-blockers a {
+  color: inherit;
+  text-decoration: underline;
+}
+@container (width < 380px) {
+  .account-fields:not(.status-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-photo-row {
+    gap: 12px;
+    align-items: start;
+  }
+  .avatar.account-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
+  }
+}

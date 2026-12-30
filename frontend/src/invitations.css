@@ -1,0 +1,108 @@
+.invitations-panel {
+  --invite-gutter: 20px;
+  margin-top: 20px;
+}
+.invitations-panel .panel-heading {
+  justify-content: space-between;
+}
+.invite-details {
+  display: grid;
+  gap: 12px;
+  padding: 0 var(--invite-gutter) 16px;
+}
+.invite-actions,
+.invite-link,
+.invitation-list li,
+.invite-pages,
+.invitation-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.invite-link {
+  align-items: end;
+}
+.invite-link .field {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+.invite-link input {
+  font-family: var(--mono);
+}
+.invitation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invitation-list li,
+.invite-pages {
+  justify-content: space-between;
+  padding: 12px var(--invite-gutter);
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.invitation-list p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.invite-state {
+  display: inline-block;
+  margin-left: 8px;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--muted);
+  background: var(--surface-soft);
+}
+.invite-state.state-active {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.invite-state.state-accepted {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.invite-state.state-revoked {
+  color: var(--fail);
+  background: var(--fail-soft);
+}
+.invite-pages {
+  color: var(--muted);
+  background: var(--surface-soft);
+}
+.invitation-card {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 440px);
+  padding: clamp(18px, 5vw, 32px);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.invitation-card .brand {
+  margin-bottom: 6px;
+}
+.invitation-card h1 {
+  margin-block: 4px;
+}
+.invitation-footer {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+@media (max-width: 600px) {
+  .invitations-panel {
+    --invite-gutter: 14px;
+  }
+  .invite-pages {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .invite-link .button {
+    flex: 1 1 auto;
+  }
+}

@@ -1,9 +1,62 @@
+import { useLanguage } from "../i18n";
+import { Avatar } from "./Avatar";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Layers3, LoaderCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  Layers3,
+  LoaderCircle,
+} from "lucide-react";
 import { login, request, startDemo } from "../lib/api";
 import type { User } from "../lib/types";
 import { ForgotPassword } from "./Recovery";
 import { ErrorNotice, Field, SubmitButton } from "./Form";
+import { PasswordInput } from "./PasswordInput";
+import { Preferences } from "./Preferences";
+
+const preview = [
+  {
+    icon: CircleDashed,
+    stage: "To do",
+    task: "Review release notes",
+    owner: "Sam Rivera",
+  },
+  {
+    icon: CircleDot,
+    stage: "In progress",
+    task: "Test tickets on mobile",
+    owner: "Theo Morgan",
+  },
+  {
+    icon: CircleCheck,
+    stage: "Done",
+    task: "Paginate the ticket API",
+    owner: "Maya Chen",
+  },
+] as const;
+
+function BoardPreview() {
+  const { t } = useLanguage();
+  return (
+    <div className="board-preview" aria-hidden="true">
+      {preview.map(({ icon: Icon, stage, task, owner }) => (
+        <div className="preview-task" key={stage}>
+          <span>
+            <Icon size={16} />
+            {t(stage)}
+          </span>
+          <strong>{t(task)}</strong>
+          <span>
+            <Avatar name={owner} />
+            {owner}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function AuthScreen({
   onLogin,
@@ -12,15 +65,22 @@ export function AuthScreen({
   onLogin: (user: User) => void;
   allowDemo: boolean;
 }) {
-  useEffect(() => {
-    document.title = "Sign in · TeamSync";
-  }, []);
+  const { t } = useLanguage();
   const [forgot, setForgot] = useState(false);
   const [register, setRegister] = useState(false);
+  useEffect(() => {
+    const page = forgot
+      ? "Reset password"
+      : register
+        ? "Create account"
+        : "Sign in";
+    document.title = `${t(page)} · TeamSync`;
+  }, [forgot, register, t]);
   const [busy, setBusy] = useState<"account" | "demo" | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [demoError, setDemoError] = useState<unknown>(null);
   const [registered, setRegistered] = useState(false);
+  const showDemo = allowDemo && !register && !registered;
   async function openDemo() {
     setBusy("demo");
     setDemoError(null);
@@ -70,85 +130,59 @@ export function AuthScreen({
   return (
     <main className="auth-page">
       <section className="auth-story">
-        <a className="brand" href="/">
+        <div className="brand">
           <span className="brand-mark">
             <Layers3 size={23} />
           </span>
-          TeamSync
-        </a>
-        <div className="auth-story-content">
-          <p className="eyebrow">GOOD WORK STARTS TOGETHER</p>
-          <h1>
-            A little less chaos.
-            <br />
-            <em>A lot more progress.</em>
-          </h1>
-          <p>
-            Bring your people, projects, and next steps into one shared
-            workspace.
-          </p>
-          <div className="story-board" aria-hidden="true">
-            <div className="story-board-top">
-              <span className="mini-dot" />
-              Your team's next chapter <span>•••</span>
-            </div>
-            <div className="story-columns">
-              <div>
-                <small>TO DO</small>
-                <div className="story-task">
-                  Find the next big idea
-                  <span className="tiny-line" />
-                </div>
-              </div>
-              <div>
-                <small>IN PROGRESS</small>
-                <div className="story-task">
-                  Make something great
-                  <span className="tiny-line" />
-                </div>
-              </div>
-              <div>
-                <small>DONE</small>
-                <div className="story-task finished">
-                  <Check size={15} /> Take the first step
-                </div>
-              </div>
-            </div>
-          </div>
+          <span className="brand-name">TeamSync</span>
         </div>
-        <p className="auth-footnote">A shared plan. A clear next step.</p>
+        <div className="auth-story-content">
+          <h1>
+            {t("A little less chaos.")}
+            <br />
+            {t("A lot more progress.")}
+          </h1>
+          <BoardPreview />
+        </div>
       </section>
+      <div className="auth-toolbar">
+        <Preferences />
+      </div>
       <section className="auth-form-section">
         <div className="auth-form-card">
           {forgot ? (
             <ForgotPassword onBack={() => setForgot(false)} />
           ) : (
             <>
-              <span className="small-label">
-                YOUR WORKSPACE, READY WHEN YOU ARE
-              </span>
-              <h2>{register ? "Start working together." : "Welcome back."}</h2>
-              <p className="muted">
-                {register
-                  ? "Create your account, then bring your team along."
-                  : "Sign in and pick up where your team left off."}
-              </p>
+              <header>
+                <h2>
+                  {register ? t("Create your account.") : t("Welcome back.")}
+                </h2>
+                {!registered && (
+                  <p className="muted">
+                    {register
+                      ? t("Choose a username and password for TeamSync.")
+                      : showDemo
+                        ? t("Sign in or explore E-Corp’s project board.")
+                        : t("Sign in to view your team invitation.")}
+                  </p>
+                )}
+              </header>
               {registered && (
                 <p role="status" className="success-notice">
-                  Your account is ready. Sign in, then verify a recovery email
-                  in My Account.
+                  {t("Your account is ready. Sign in to continue.")}
                 </p>
               )}
-              {allowDemo && !register && (
+              {showDemo && (
                 <div className="auth-demo">
                   <ErrorNotice error={demoError} />
                   <button
-                    className="button secondary"
+                    className="button primary"
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void openDemo()}
                   >
-                    {busy === "demo" ? "Opening demo…" : "Try a demo"}
+                    {busy === "demo" ? t("Opening demo…") : t("Try a demo")}
                     {busy === "demo" ? (
                       <LoaderCircle size={17} className="spin" />
                     ) : (
@@ -156,16 +190,18 @@ export function AuthScreen({
                     )}
                   </button>
                   <p className="form-hint">
-                    Explore a sample workspace without signing up.
+                    {t("Private demo · Up to two hours · No sign-up needed")}
                   </p>
+                  <div className="auth-divider">{t("Account sign-in")}</div>
                 </div>
               )}
               <form
+                key={register || registered ? "registration" : "signin"}
                 onSubmit={submit}
-                aria-label={register ? "Create account" : "Sign in"}
+                aria-label={register ? t("Create account") : t("Sign in")}
               >
                 <ErrorNotice error={error} />
-                <Field label="Username" name="username" error={error}>
+                <Field label={t("Username")} name="username" error={error}>
                   <input
                     id="username"
                     name="username"
@@ -178,7 +214,11 @@ export function AuthScreen({
                   />
                 </Field>
                 {register && (
-                  <Field label="Email (optional)" name="email" error={error}>
+                  <Field
+                    label={t("Email (optional)")}
+                    name="email"
+                    error={error}
+                  >
                     <input
                       id="email"
                       name="email"
@@ -189,36 +229,59 @@ export function AuthScreen({
                     />
                   </Field>
                 )}
-                <Field label="Password" name="password" error={error}>
-                  <input
+                <Field label={t("Password")} name="password" error={error}>
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
                     maxLength={256}
                     required
                     autoComplete={
                       register ? "new-password" : "current-password"
                     }
                     disabled={busy !== null}
-                    aria-describedby="password-error"
+                    aria-describedby={
+                      register
+                        ? "password-hint password-error"
+                        : "password-error"
+                    }
                   />
+                  {!register && (
+                    <button
+                      className="text-button auth-forgot"
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => {
+                        setError(null);
+                        setDemoError(null);
+                        setRegistered(false);
+                        setForgot(true);
+                      }}
+                    >
+                      {t("Forgot password?")}
+                    </button>
+                  )}
+                  {register && (
+                    <p className="form-hint" id="password-hint">
+                      {t(
+                        "Use at least 8 characters. Avoid common passwords and your username.",
+                      )}
+                    </p>
+                  )}
                 </Field>
-                {register && (
-                  <p className="form-hint">
-                    Use at least 8 characters. Avoid common passwords and your
-                    username.
-                  </p>
-                )}
                 <SubmitButton
                   busy={busy === "account"}
+                  busyLabel={
+                    register ? t("Creating account…") : t("Signing in…")
+                  }
                   disabled={busy === "demo"}
                 >
-                  {register ? "Create account" : "Sign in"}
-                  <ArrowRight size={17} />
+                  {register ? t("Create account") : t("Sign in")}
                 </SubmitButton>
               </form>
               <p className="auth-switch">
-                {register ? "Already have an account?" : "New to TeamSync?"}{" "}
+                {register
+                  ? t("Already have an account?")
+                  : t("New to TeamSync?")}{" "}
                 <button
                   className="text-button"
                   type="button"
@@ -230,18 +293,9 @@ export function AuthScreen({
                     setRegistered(false);
                   }}
                 >
-                  {register ? "Sign in" : "Create an account"}
+                  {register ? t("Sign in") : t("Create an account")}
                 </button>
               </p>
-              {!register && (
-                <button
-                  className="text-button auth-forgot"
-                  disabled={busy !== null}
-                  onClick={() => setForgot(true)}
-                >
-                  Forgot password?
-                </button>
-              )}
             </>
           )}
         </div>

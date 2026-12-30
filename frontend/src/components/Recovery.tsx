@@ -1,25 +1,35 @@
+import { useLanguage } from "../i18n";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Layers3 } from "lucide-react";
 import { clearSession, request } from "../lib/api";
 import { ErrorNotice, Field, SubmitButton } from "./Form";
+import { PasswordInput } from "./PasswordInput";
+import { Preferences } from "./Preferences";
 
 export function ForgotPassword({ onBack }: { onBack: () => void }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [sent, setSent] = useState(false);
   return (
     <>
-      <h2>Reset your password.</h2>
-      <p className="muted">
-        Enter the recovery email you verified in My Account.
-      </p>
+      <header>
+        <h2>{sent ? t("Check your inbox.") : t("Reset your password.")}</h2>
+        {!sent && (
+          <p className="muted">
+            {t("Enter the recovery email you verified in My Account.")}
+          </p>
+        )}
+      </header>
       {sent ? (
         <p role="status" className="success-notice">
-          If this is a verified recovery email, a reset link will arrive
-          shortly. Check your spam folder too.
+          {t(
+            "If this is a verified recovery email, a reset link will arrive shortly. Check your spam folder too.",
+          )}
         </p>
       ) : (
         <form
-          aria-label="Request password reset"
+          aria-label={t("Request password reset")}
           onSubmit={async (event) => {
             event.preventDefault();
             const email = new FormData(event.currentTarget).get("reset_email");
@@ -40,7 +50,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
           }}
         >
           <ErrorNotice error={error} />
-          <Field label="Recovery email" name="reset_email" error={error}>
+          <Field label={t("Recovery email")} name="reset_email" error={error}>
             <input
               id="reset_email"
               name="reset_email"
@@ -51,12 +61,15 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
               autoFocus
             />
           </Field>
-          <SubmitButton busy={busy}>Send reset link</SubmitButton>
+          <SubmitButton busy={busy} busyLabel={t("Sending…")}>
+            {t("Send reset link")}
+          </SubmitButton>
         </form>
       )}
       <p className="auth-switch">
         <button className="text-button" disabled={busy} onClick={onBack}>
-          Back to sign in
+          <ArrowLeft size={16} />
+          {t("Back to sign in")}
         </button>
       </p>
     </>
@@ -76,35 +89,54 @@ export function RecoveryConfirmation({
   link: RecoveryLink;
   onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState(false);
   const reset = link.action === "reset";
   useEffect(() => {
-    document.title = `${reset ? "Reset password" : "Verify email"} · TeamSync`;
-  }, [reset]);
+    document.title = `${reset ? t("Reset password") : t("Verify email")} · TeamSync`;
+  }, [reset, t]);
   return (
     <main className="auth-page recovery-page">
+      <div className="auth-toolbar">
+        <Preferences />
+      </div>
       <section className="auth-form-section">
         <div className="auth-form-card">
-          <p className="eyebrow">TEAMSYNC</p>
-          <h1>
-            {reset ? "Choose a new password." : "Verify your recovery email."}
-          </h1>
-          <p className="muted">
-            {reset
-              ? "This signs out every existing session."
-              : "Confirm that you requested this email verification."}
-          </p>
+          <div className="brand">
+            <span className="brand-mark">
+              <Layers3 size={23} />
+            </span>
+            <span className="brand-name">TeamSync</span>
+          </div>
+          <header>
+            <h1>
+              {done
+                ? reset
+                  ? t("Password changed.")
+                  : t("Email verified.")
+                : reset
+                  ? t("Choose a new password.")
+                  : t("Verify your recovery email.")}
+            </h1>
+            {!done && (
+              <p className="muted">
+                {reset
+                  ? t("Changing your password signs you out on every device.")
+                  : t("Confirm that you requested this email verification.")}
+              </p>
+            )}
+          </header>
           {done ? (
             <p role="status" className="success-notice">
               {reset
-                ? "Password updated. Sign in with your new password."
-                : "Your recovery email is verified."}
+                ? t("Password updated. Sign in with your new password.")
+                : t("Your recovery email is verified.")}
             </p>
           ) : (
             <form
-              aria-label={reset ? "Reset password" : "Verify email"}
+              aria-label={reset ? t("Reset password") : t("Verify email")}
               onSubmit={async (event) => {
                 event.preventDefault();
                 const form = new FormData(event.currentTarget);
@@ -142,14 +174,14 @@ export function RecoveryConfirmation({
               <ErrorNotice error={error} />
               {reset &&
                 [
-                  ["New password", "reset_password"],
-                  ["Confirm new password", "reset_confirm"],
+                  [t("New password"), "reset_password"],
+                  [t("Confirm new password"), "reset_confirm"],
                 ].map(([label, name]) => (
                   <Field key={name} label={label} name={name} error={error}>
-                    <input
+                    <PasswordInput
+                      label={label}
                       id={name}
                       name={name}
-                      type="password"
                       required
                       maxLength={256}
                       autoComplete="new-password"
@@ -157,14 +189,21 @@ export function RecoveryConfirmation({
                     />
                   </Field>
                 ))}
-              <SubmitButton busy={busy}>
-                {reset ? "Reset password" : "Verify email"}
+              <SubmitButton
+                busy={busy}
+                busyLabel={reset ? t("Resetting password…") : t("Verifying…")}
+              >
+                {reset ? t("Reset password") : t("Verify email")}
               </SubmitButton>
             </form>
           )}
           <p className="auth-switch">
-            <button className="text-button" disabled={busy} onClick={onClose}>
-              Continue to TeamSync
+            <button
+              className={done ? "button primary" : "text-button"}
+              disabled={busy}
+              onClick={onClose}
+            >
+              {t("Continue to TeamSync")}
             </button>
           </p>
         </div>

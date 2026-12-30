@@ -40,12 +40,12 @@ export interface Project {
 }
 export type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE";
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
-export const priorities: { value: TaskPriority; label: string }[] = [
+export const priorities = [
   { value: "LOW", label: "Low" },
   { value: "MEDIUM", label: "Medium" },
   { value: "HIGH", label: "High" },
   { value: "URGENT", label: "Urgent" },
-];
+] as const satisfies readonly { value: TaskPriority; label: string }[];
 export interface Task {
   id: number;
   title: string;
@@ -63,11 +63,11 @@ export interface WorkspaceData {
   projects: Project[];
   tasks: Task[];
 }
-export const statuses: { value: TaskStatus; label: string }[] = [
+export const statuses = [
   { value: "TODO", label: "To do" },
   { value: "IN_PROGRESS", label: "In progress" },
   { value: "DONE", label: "Done" },
-];
+] as const satisfies readonly { value: TaskStatus; label: string }[];
 
 export interface TaskComment {
   id: number;

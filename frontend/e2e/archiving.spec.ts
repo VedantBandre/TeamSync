@@ -82,6 +82,14 @@ test("archives preserve readable work and admins can restore it", async ({
     page.getByRole("button", { name: "New task", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByLabel("Status of Release checklist")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add task" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Edit Release checklist" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Delete Release checklist" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".task-drag-handle")).toHaveCount(0);
   expect(
     (
       await request.patch(`${api}/tasks/${task.id}/`, {

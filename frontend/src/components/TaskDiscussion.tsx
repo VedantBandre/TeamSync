@@ -1,4 +1,6 @@
+import { RefreshCw, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLanguage } from "../i18n";
 import { useAutoRefresh } from "../lib/autoRefresh";
 import { request, save } from "../lib/api";
 import type { Page, Task, TaskActivity, TaskComment, User } from "../lib/types";
@@ -6,32 +8,23 @@ import { priorities, statuses } from "../lib/types";
 import { Dialog } from "./Dialog";
 import { ErrorNotice, SubmitButton } from "./Form";
 
-const labels: Record<string, string> = {
-  title: "Title",
-  description: "Description",
-  status: "Status",
-  priority: "Priority",
-  assigned_to: "Assignee",
-  due_date: "Due date",
-};
 const events = {
   CREATED: "created the task",
   UPDATED: "updated the task",
   COMMENT_ADDED: "added a comment",
   COMMENT_EDITED: "edited a comment",
   COMMENT_DELETED: "deleted a comment",
-};
-function display(field: string, value: string | null) {
-  if (value === null || value === "") return "None";
-  if (field === "status")
-    return statuses.find((item) => item.value === value)?.label || value;
-  if (field === "priority")
-    return priorities.find((item) => item.value === value)?.label || value;
-  if (field === "due_date") return new Date(value).toLocaleString();
-  return value;
-}
+} as const;
+type Notice =
+  | ""
+  | "Discussion updated."
+  | "Comment added."
+  | "Comment updated."
+  | "Comment deleted.";
+
 function Timestamp({ value }: { value: string }) {
-  return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
+  const { locale } = useLanguage();
+  return <time dateTime={value}>{new Date(value).toLocaleString(locale)}</time>;
 }
 function nextPage(next: string) {
   return new URL(next, window.location.origin).searchParams.get("page") || "1";
@@ -56,6 +49,26 @@ export function TaskDiscussion({
   user: User;
   onClose: () => void;
 }) {
+  const { t, locale } = useLanguage();
+  const labels: Record<string, string> = {
+    title: t("Title"),
+    status: t("Status"),
+    priority: t("Priority"),
+    assigned_to: t("Assignee"),
+    due_date: t("Due date"),
+  };
+  function display(field: string, value: string | null) {
+    if (value === null || value === "") return t("None");
+    if (field === "status" || field === "priority") {
+      const choices = field === "status" ? statuses : priorities;
+      const choice = choices.find((item) => item.value === value);
+      return choice ? t(choice.label) : value;
+    }
+    if (field === "due_date") return new Date(value).toLocaleString(locale);
+    if (field === "assigned_to" && value === "Deleted member")
+      return t("Deleted member");
+    return value;
+  }
   const sequence = useRef(0);
   const [comments, setComments] = useState<Page<TaskComment> | null>(null);
   const [activity, setActivity] = useState<Page<TaskActivity> | null>(null);
@@ -66,7 +79,7 @@ export function TaskDiscussion({
   const [editing, setEditing] = useState<number | null>(null);
   const [editBody, setEditBody] = useState("");
   const [deleting, setDeleting] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Notice>("");
   const base = `/tasks/${task.id}`;
   useEffect(() => {
     let active = true;
@@ -226,41 +239,53 @@ export function TaskDiscussion({
     void mutate("add");
   }
   return (
-    <Dialog title={`Discussion · ${task.title}`} onClose={onClose} busy={busy}>
+    <Dialog
+      title={t("Discussion · {title}", { title: task.title })}
+      onClose={onClose}
+      busy={busy}
+    >
       <div className="discussion">
-        <p className="discussion-intro">TS-{task.id} · Comments and activity</p>
-        {readOnly && (
-          <p className="archive-banner">
-            This project is archived. Comments and activity are read-only.
-          </p>
-        )}
-        <ErrorNotice error={error} />
-        <div className="discussion-refresh">
+        <div className="discussion-intro">
+          <span className="task-id">TS-{task.id}</span>
           <button
             className="text-button"
             onClick={() => void refresh()}
             disabled={busy || loading}
           >
-            Refresh discussion
+            <RefreshCw size={14} className={loading ? "spin" : ""} />
+            {t("Refresh discussion")}
           </button>
         </div>
+        {task.description && (
+          <p className="task-description">{task.description}</p>
+        )}
+        {readOnly && (
+          <p className="archive-banner">
+            {t(
+              "This project is archived. Comments and activity are read-only.",
+            )}
+          </p>
+        )}
+        <ErrorNotice error={error} />
+
         {notice && (
           <p className="discussion-notice" role="status">
-            {notice}
+            {t(notice)}
           </p>
         )}
         {loading && (
           <p className="discussion-notice" role="status">
-            Loading discussion…
+            {t("Loading discussion…")}
           </p>
         )}
         <section aria-labelledby="comments-heading">
           <h3 id="comments-heading">
-            Comments{comments ? ` (${comments.count})` : ""}
+            {t("Comments")}
+            {comments ? ` (${comments.count})` : ""}
           </h3>
           {comments && !readOnly && (
             <form onSubmit={submit} className="comment-form">
-              <label htmlFor="comment-body">Add a comment</label>
+              <label htmlFor="comment-body">{t("Add a comment")}</label>
               <textarea
                 id="comment-body"
                 value={body}
@@ -269,23 +294,30 @@ export function TaskDiscussion({
                 required
                 rows={3}
                 disabled={busy}
-                placeholder="Share an update or ask a question…"
+                placeholder={t("Share an update or ask a question…")}
               />
               <SubmitButton busy={busy} disabled={loading || !body.trim()}>
-                Post comment
+                <Send size={15} /> {t("Post comment")}
               </SubmitButton>
             </form>
           )}
           {comments?.count === 0 && (
             <p className="discussion-empty">
-              No comments yet. Start the conversation.
+              {readOnly
+                ? t("No comments yet.")
+                : t("No comments yet. Start the conversation.")}
             </p>
           )}
           <div className="comment-list">
             {comments?.results.map((comment) => (
               <article key={comment.id} className="comment">
                 <div className="comment-heading">
-                  <strong>{comment.author_name}</strong>
+                  <strong>
+                    {comment.author === null &&
+                    comment.author_name === "Deleted member"
+                      ? t("Deleted member")
+                      : comment.author_name}
+                  </strong>
                   <Timestamp value={comment.created_at} />
                 </div>
                 {editing === comment.id && !readOnly ? (
@@ -297,7 +329,7 @@ export function TaskDiscussion({
                     }}
                   >
                     <label htmlFor={`edit-comment-${comment.id}`}>
-                      Edit comment
+                      {t("Edit comment")}
                     </label>
                     <textarea
                       id={`edit-comment-${comment.id}`}
@@ -313,7 +345,7 @@ export function TaskDiscussion({
                         busy={busy}
                         disabled={loading || !editBody.trim()}
                       >
-                        Save comment
+                        {t("Save comment")}
                       </SubmitButton>
                       <button
                         type="button"
@@ -321,7 +353,7 @@ export function TaskDiscussion({
                         disabled={busy}
                         onClick={() => setEditing(null)}
                       >
-                        Cancel edit
+                        {t("Cancel edit")}
                       </button>
                     </div>
                   </form>
@@ -330,7 +362,7 @@ export function TaskDiscussion({
                 )}
                 {comment.updated_at !== comment.created_at && (
                   <span className="comment-edited">
-                    Edited <Timestamp value={comment.updated_at} />
+                    {t("Edited")} <Timestamp value={comment.updated_at} />
                   </span>
                 )}
                 {!readOnly &&
@@ -339,20 +371,20 @@ export function TaskDiscussion({
                     <div className="comment-actions">
                       {deleting === comment.id ? (
                         <>
-                          <span>Delete this comment?</span>
+                          <span>{t("Delete this comment?")}</span>
                           <button
                             className="text-button danger-text"
                             disabled={busy || loading}
                             onClick={() => void mutate("delete", comment.id)}
                           >
-                            Confirm delete
+                            {t("Confirm delete")}
                           </button>
                           <button
                             className="text-button"
                             disabled={busy}
                             onClick={() => setDeleting(null)}
                           >
-                            Keep comment
+                            {t("Keep comment")}
                           </button>
                         </>
                       ) : (
@@ -367,7 +399,7 @@ export function TaskDiscussion({
                               setDeleting(null);
                             }}
                           >
-                            Edit comment
+                            {t("Edit comment")}
                           </button>
                           <button
                             className="text-button danger-text"
@@ -377,7 +409,7 @@ export function TaskDiscussion({
                               setDeleting(comment.id);
                             }}
                           >
-                            Delete comment
+                            {t("Delete comment")}
                           </button>
                         </>
                       )}
@@ -392,7 +424,7 @@ export function TaskDiscussion({
               disabled={busy || loading}
               onClick={() => void loadMore("comments", comments.next!)}
             >
-              Load more comments
+              {t("Load more comments")}
             </button>
           )}
         </section>
@@ -400,23 +432,31 @@ export function TaskDiscussion({
           aria-labelledby="activity-heading"
           className="activity-section"
         >
-          <h3 id="activity-heading">Activity</h3>
+          <h3 id="activity-heading">{t("Activity")}</h3>
           {activity?.count === 0 && (
             <p className="discussion-empty">
-              New changes will appear here. Earlier changes were not recorded.
+              {t(
+                "New changes will appear here. Earlier changes were not recorded.",
+              )}
             </p>
           )}
           <ol className="activity-list">
             {activity?.results.map((event) => (
               <li key={event.id}>
                 <p>
-                  <strong>{event.actor_name}</strong> {events[event.kind]}.
+                  <strong>
+                    {event.actor === null &&
+                    event.actor_name === "Deleted member"
+                      ? t("Deleted member")
+                      : event.actor_name}
+                  </strong>{" "}
+                  {t(events[event.kind])}.
                 </p>
                 <Timestamp value={event.created_at} />
                 {Object.entries(event.changes).map(([field, change]) => (
                   <p key={field} className="activity-change">
                     {field === "description"
-                      ? "Description changed"
+                      ? t("Description changed")
                       : `${labels[field] || field}: ${display(field, change.from)} → ${display(field, change.to)}`}
                   </p>
                 ))}
@@ -429,7 +469,7 @@ export function TaskDiscussion({
               disabled={busy || loading}
               onClick={() => void loadMore("activity", activity.next!)}
             >
-              Load more activity
+              {t("Load more activity")}
             </button>
           )}
         </section>

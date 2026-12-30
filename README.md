@@ -29,8 +29,8 @@ forward.
   and recent discussions refresh automatically with in-app update notices.
 - **Keep completed work:** archive projects as read-only boards and restore
   them when needed.
-- **Make it yours:** switch between light and dark themes; edit your display
-  name, nickname, profile photo, and emoji/text status in My Account.
+- **Make it yours** by choosing English or German and a light or dark theme.
+  Edit your display name, nickname, profile photo, and status in My Account.
 - **Share a project:** copy its link and return to the same board after sign-in
   or a refresh. Links follow the team's access permissions.
 - **Manage account access:** change passwords and sign out with server-side
@@ -45,9 +45,9 @@ The workspace screenshots show the fictional E-Corp team. Select **Try a demo**
 on the sign-in screen to open your own copy.
 
 <details>
-<summary>Dark mode</summary>
+<summary>Dark mode in German</summary>
 
-![E-Corp’s Client Portal v2 board in dark mode](docs/screenshots/board-dark.png)
+![E-Corp’s Client Portal v2 board with German controls in dark mode](docs/screenshots/board-dark.png)
 
 </details>
 

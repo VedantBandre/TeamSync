@@ -1,4 +1,6 @@
+import { Select } from "./Select";
 import { useState, type FormEvent } from "react";
+import { useLanguage } from "../i18n";
 import { request, save } from "../lib/api";
 import type {
   Membership,
@@ -39,15 +41,25 @@ export function EditorDialog({
   onClose,
   onSaved,
 }: EditorProps) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const item = "item" in editor ? editor.item : undefined;
   const title =
     editor.kind === "delete"
-      ? "Delete this item?"
+      ? {
+          organizations: t("Delete team?"),
+          projects: t("Delete project?"),
+          memberships: t("Remove member?"),
+          tasks: t("Delete task?"),
+        }[editor.resource]
       : editor.kind === "member"
-        ? "Add a team member"
-        : `${item ? "Edit" : "New"} ${editor.kind === "organization" ? "team" : editor.kind}`;
+        ? t("Add a team member")
+        : {
+            organization: t(item ? "Edit team" : "New team"),
+            project: t(item ? "Edit project" : "New project"),
+            task: t(item ? "Edit task" : "New task"),
+          }[editor.kind];
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -130,20 +142,29 @@ export function EditorDialog({
         <fieldset disabled={busy}>
           {editor.kind === "delete" ? (
             <p className="delete-description">
-              Delete <strong>{editor.name}</strong>?{" "}
-              {editor.resource === "organizations"
-                ? "Its projects, tasks, and memberships will also be deleted."
-                : editor.resource === "projects"
-                  ? "This permanently deletes the project, all its tasks, comments, and activity. Archive it instead if you want to keep this work."
-                  : editor.resource === "memberships"
-                    ? "This person will lose access to the team and their task assignments will be cleared."
-                    : "This task will be permanently removed."}
+              <strong>
+                {t(
+                  editor.resource === "memberships"
+                    ? "Remove {name}?"
+                    : "Delete {name}?",
+                  { name: editor.name },
+                )}
+              </strong>{" "}
+              {t(
+                editor.resource === "organizations"
+                  ? "Its projects, tasks, and memberships will also be deleted."
+                  : editor.resource === "projects"
+                    ? "This permanently deletes the project, all its tasks, comments, and activity. Archive it instead if you want to keep this work."
+                    : editor.resource === "memberships"
+                      ? "This person will lose access to the team and their task assignments will be cleared."
+                      : "This task will be permanently removed.",
+              )}
             </p>
           ) : (
             <>
               {(editor.kind === "organization" ||
                 editor.kind === "project") && (
-                <Field label="Name" name="name" error={error}>
+                <Field label={t("Name")} name="name" error={error}>
                   <input
                     id="name"
                     name="name"
@@ -156,7 +177,7 @@ export function EditorDialog({
                 </Field>
               )}
               {editor.kind === "task" && (
-                <Field label="Task title" name="title" error={error}>
+                <Field label={t("Task title")} name="title" error={error}>
                   <input
                     id="title"
                     name="title"
@@ -170,7 +191,7 @@ export function EditorDialog({
               )}
               {(editor.kind === "project" || editor.kind === "task") && (
                 <Field
-                  label="Description (optional)"
+                  label={t("Description (optional)")}
                   name="description"
                   error={error}
                 >
@@ -187,10 +208,11 @@ export function EditorDialog({
               {editor.kind === "member" && (
                 <>
                   <p className="form-hint">
-                    Ask your teammate for the member ID shown beside their
-                    profile in TeamSync. They need to create an account first.
+                    {t(
+                      "Ask your teammate for the member ID shown in My Account. They need to create an account first.",
+                    )}
                   </p>
-                  <Field label="Member ID" name="user" error={error}>
+                  <Field label={t("Member ID")} name="user" error={error}>
                     <input
                       id="user"
                       name="user"
@@ -202,19 +224,19 @@ export function EditorDialog({
                       aria-describedby="user-error"
                     />
                   </Field>
-                  <Field label="Role" name="role" error={error}>
-                    <select id="role" name="role" defaultValue="MEMBER">
-                      <option value="MEMBER">Member</option>
-                      <option value="ADMIN">Admin</option>
-                    </select>
+                  <Field label={t("Role")} name="role" error={error}>
+                    <Select id="role" name="role" defaultValue="MEMBER">
+                      <option value="MEMBER">{t("Member")}</option>
+                      <option value="ADMIN">{t("Admin")}</option>
+                    </Select>
                   </Field>
                 </>
               )}
               {editor.kind === "task" && (
                 <>
                   <div className="form-row">
-                    <Field label="Status" name="status" error={error}>
-                      <select
+                    <Field label={t("Status")} name="status" error={error}>
+                      <Select
                         id="status"
                         name="status"
                         defaultValue={
@@ -227,54 +249,60 @@ export function EditorDialog({
                       >
                         {statuses.map((status) => (
                           <option key={status.value} value={status.value}>
-                            {status.label}
+                            {t(status.label)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
-                    <Field label="Assignee" name="assigned_to" error={error}>
-                      <select
+                    <Field
+                      label={t("Assignee")}
+                      name="assigned_to"
+                      error={error}
+                    >
+                      <Select
                         id="assigned_to"
                         name="assigned_to"
                         defaultValue={task?.assigned_to || ""}
                         aria-describedby="assigned_to-error"
                       >
-                        <option value="">Unassigned</option>
+                        <option value="">{t("Unassigned")}</option>
                         {members.map((member) => (
                           <option key={member.id} value={member.user}>
                             {memberName(member)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                   </div>
-                  <Field label="Priority" name="priority" error={error}>
-                    <select
-                      id="priority"
-                      name="priority"
-                      defaultValue={task?.priority || "MEDIUM"}
-                      aria-describedby="priority-error"
-                    >
-                      {priorities.map((priority) => (
-                        <option key={priority.value} value={priority.value}>
-                          {priority.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field
-                    label="Due date (optional)"
-                    name="due_date"
-                    error={error}
-                  >
-                    <input
-                      id="due_date"
+                  <div className="form-row task-schedule">
+                    <Field label={t("Priority")} name="priority" error={error}>
+                      <Select
+                        id="priority"
+                        name="priority"
+                        defaultValue={task?.priority || "MEDIUM"}
+                        aria-describedby="priority-error"
+                      >
+                        {priorities.map((priority) => (
+                          <option key={priority.value} value={priority.value}>
+                            {t(priority.label)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field
+                      label={t("Due date (optional)")}
                       name="due_date"
-                      type="datetime-local"
-                      defaultValue={localDate}
-                      aria-describedby="due_date-error"
-                    />
-                  </Field>
+                      error={error}
+                    >
+                      <input
+                        id="due_date"
+                        name="due_date"
+                        type="datetime-local"
+                        defaultValue={localDate}
+                        aria-describedby="due_date-error"
+                      />
+                    </Field>
+                  </div>
                 </>
               )}
             </>
@@ -287,23 +315,33 @@ export function EditorDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t("Cancel")}
           </button>
           {editor.kind === "delete" ? (
             <button className="button danger" type="submit" disabled={busy}>
-              {busy ? "Deleting…" : "Delete"}
+              {t(
+                editor.resource === "memberships"
+                  ? busy
+                    ? "Removing…"
+                    : "Remove"
+                  : busy
+                    ? "Deleting…"
+                    : "Delete",
+              )}
             </button>
           ) : (
             <SubmitButton busy={busy}>
-              {item
-                ? "Save changes"
-                : editor.kind === "member"
-                  ? "Add member"
-                  : editor.kind === "organization"
-                    ? "Create team"
-                    : editor.kind === "project"
-                      ? "Create project"
-                      : "Create task"}
+              {t(
+                item
+                  ? "Save changes"
+                  : editor.kind === "member"
+                    ? "Add member"
+                    : editor.kind === "organization"
+                      ? "Create team"
+                      : editor.kind === "project"
+                        ? "Create project"
+                        : "Create task",
+              )}
             </SubmitButton>
           )}
         </div>

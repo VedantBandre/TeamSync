@@ -1,0 +1,128 @@
+export const access = {
+  "Review release notes": "Release-Notizen prüfen",
+  "Test tickets on mobile": "Tickets mobil testen",
+  "Paginate the ticket API": "Ticket-API paginieren",
+  "A little less chaos.": "Weniger Chaos.",
+  "A lot more progress.": "Mehr Fortschritt.",
+  "Welcome back.": "Willkommen zurück.",
+  "Create your account.": "Erstelle dein Konto.",
+  "Choose a username and password for TeamSync.":
+    "Wähle einen Benutzernamen und ein Passwort für TeamSync.",
+  "Sign in or explore E-Corp’s project board.":
+    "Anmelden oder das Board von E-Corp erkunden.",
+  "Sign in to view your team invitation.":
+    "Melde dich an, um deine Teameinladung zu sehen.",
+  "Your account is ready. Sign in to continue.":
+    "Dein Konto ist bereit. Melde dich an, um fortzufahren.",
+  "Opening demo…": "Demo wird geöffnet…",
+  "Try a demo": "Demo ausprobieren",
+  "Private demo · Up to two hours · No sign-up needed":
+    "Private Demo · Bis zu zwei Stunden · Ohne Registrierung",
+  "Account sign-in": "Mit Konto anmelden",
+  Username: "Benutzername",
+  "Email (optional)": "E-Mail-Adresse (optional)",
+  Password: "Passwort",
+  "Forgot password?": "Passwort vergessen?",
+  "Use at least 8 characters. Avoid common passwords and your username.":
+    "Verwende mindestens 8 Zeichen. Vermeide gängige Passwörter und deinen Benutzernamen.",
+  "Creating account…": "Konto wird erstellt…",
+  "Signing in…": "Anmeldung läuft…",
+  "Create account": "Konto erstellen",
+  "Sign in": "Anmelden",
+  "Already have an account?": "Du hast schon ein Konto?",
+  "New to TeamSync?": "Neu bei TeamSync?",
+  "Create an account": "Registrieren",
+  "Show {label}": "{label} anzeigen",
+  "Hide {label}": "{label} verbergen",
+  "Check your inbox.": "Prüfe dein Postfach.",
+  "Reset your password.": "Passwort zurücksetzen",
+  "Enter the recovery email you verified in My Account.":
+    "Gib die E-Mail-Adresse ein, die du unter „Mein Konto“ für die Wiederherstellung bestätigt hast.",
+  "If this is a verified recovery email, a reset link will arrive shortly. Check your spam folder too.":
+    "Wenn du diese E-Mail-Adresse für die Wiederherstellung bestätigt hast, erhältst du in Kürze einen Link zum Zurücksetzen. Prüfe auch deinen Spam-Ordner.",
+  "Request password reset": "Zurücksetzen des Passworts anfordern",
+  "Recovery email": "E-Mail zur Wiederherstellung",
+  "Sending…": "Wird gesendet…",
+  "Send reset link": "Link zum Zurücksetzen senden",
+  "Back to sign in": "Zurück zur Anmeldung",
+  "Reset password": "Passwort zurücksetzen",
+  "Verify email": "E-Mail-Adresse bestätigen",
+  "Password changed.": "Passwort geändert.",
+  "Email verified.": "E-Mail-Adresse bestätigt.",
+  "Choose a new password.": "Wähle ein neues Passwort.",
+  "Verify your recovery email.": "Bestätige deine E-Mail-Adresse.",
+  "Changing your password signs you out on every device.":
+    "Wenn du dein Passwort änderst, wirst du auf allen Geräten abgemeldet.",
+  "Confirm that you requested this email verification.":
+    "Bestätige, dass du diese Überprüfung angefordert hast.",
+  "Password updated. Sign in with your new password.":
+    "Passwort aktualisiert. Melde dich mit deinem neuen Passwort an.",
+  "Your recovery email is verified.":
+    "Deine E-Mail-Adresse zur Wiederherstellung ist bestätigt.",
+  "New password": "Neues Passwort",
+  "Confirm new password": "Passwortbestätigung",
+  "Resetting password…": "Passwort wird zurückgesetzt…",
+  "Verifying…": "Wird bestätigt…",
+  "Continue to TeamSync": "Weiter zu TeamSync",
+  "My Account": "Mein Konto",
+  "Signed in as": "Angemeldet als",
+  "Member ID": "Mitglieds-ID",
+  Profile: "Profil",
+  "Profile photo preview": "Vorschau des Profilbilds",
+  "Profile photo": "Profilbild",
+  "Choose a JPEG, PNG, or WebP photo under 2 MB.":
+    "Wähle ein JPEG-, PNG- oder WebP-Bild unter 2 MB.",
+  "Could not read this photo.": "Das Bild konnte nicht gelesen werden.",
+  "Remove photo": "Bild entfernen",
+  "JPEG, PNG or WebP up to 2 MB. Cropped to a square.":
+    "JPEG, PNG oder WebP bis 2 MB. Das Bild wird quadratisch zugeschnitten.",
+  "Display name": "Anzeigename",
+  "Your name": "Dein Name",
+  Nickname: "Spitzname",
+  "Your nickname": "Dein Spitzname",
+  "Team status": "Teamstatus",
+  "Clear status": "Status löschen",
+  "Teammates can see your status until you change or clear it.":
+    "Dein Team sieht deinen Status, bis du ihn änderst oder löschst.",
+  Focusing: "Konzentriert",
+  Away: "Abwesend",
+  Available: "Verfügbar",
+  "Status emoji": "Status-Emoji",
+  "What’s happening?": "Was gibt’s Neues?",
+  "Your profile is saved.": "Dein Profil wurde gespeichert.",
+  "Save profile": "Profil speichern",
+  "Security and recovery": "Sicherheit und Wiederherstellung",
+  "Email recovery is not configured yet. You can still change your password below.":
+    "Die Wiederherstellung per E-Mail ist noch nicht eingerichtet. Du kannst dein Passwort unten trotzdem ändern.",
+  "Verified recovery email: {email}":
+    "Bestätigte E-Mail-Adresse zur Wiederherstellung: {email}",
+  "Add and verify a recovery email so you can reset a forgotten password.":
+    "Gib eine E-Mail-Adresse an und bestätige sie, damit du dein Passwort zurücksetzen kannst, falls du es vergisst.",
+  "Verify recovery email": "E-Mail-Adresse zur Wiederherstellung bestätigen",
+  "Check your inbox and confirm the verification link. It expires in one hour.":
+    "Öffne den Bestätigungslink in deinem Postfach. Er ist eine Stunde gültig.",
+  "Password to verify email": "Passwort zur Bestätigung",
+  "Send verification email": "Bestätigungslink senden",
+  "Change password": "Passwort ändern",
+  "Current password": "Aktuelles Passwort",
+  "Changing password…": "Passwort wird geändert…",
+  "Change password and sign out": "Passwort ändern und abmelden",
+  "Delete account": "Konto löschen",
+  "Permanently remove your profile and sign out on all devices. Your team keeps shared tasks and comments.":
+    "Dein Profil wird dauerhaft gelöscht und du wirst auf allen Geräten abgemeldet. Gemeinsame Aufgaben und Kommentare bleiben für dein Team erhalten.",
+  "Delete my account": "Mein Konto löschen",
+  "Delete your account?": "Konto löschen?",
+  "This cannot be undone. Your profile photo, recovery email and login sessions will be removed. Shared tasks and comments remain, attributed to “Deleted member”. Teams you created transfer to another admin.":
+    "Das lässt sich nicht rückgängig machen. Dein Profilbild, deine E-Mail-Adresse zur Wiederherstellung und deine Sitzungen werden gelöscht. Gemeinsame Aufgaben und Kommentare bleiben unter „Gelöschtes Mitglied“ erhalten. Von dir erstellte Teams werden einem anderen Admin übertragen.",
+  "Checking your teams…": "Deine Teams werden geprüft…",
+  "You are the only admin for these teams. Promote another admin, or explicitly delete each team first:":
+    "Nur du hast Adminrechte in diesen Teams. Erteile zuerst einem weiteren Mitglied Adminrechte oder lösche das jeweilige Team.",
+  "Check again": "Erneut prüfen",
+  "Try checking again": "Prüfung wiederholen",
+  "Current password to delete account": "Aktuelles Passwort zur Kontolöschung",
+  "deletion password": "Passwort zur Kontolöschung",
+  "Type {name} to confirm": "Gib zur Bestätigung „{name}“ ein",
+  Cancel: "Abbrechen",
+  "Deleting…": "Wird gelöscht…",
+  "Permanently delete account": "Konto endgültig löschen",
+} as const;

@@ -8,9 +8,10 @@ Tasks have Low, Medium (default), High, or Urgent priority. Existing tasks recei
 Medium priority when the migration runs. Create/edit dialogs save priorities via
 the API, and cards display a priority badge.
 
-Combine search, assignee, priority, and deadline filters; Clear filters restores
-all tasks. Assigned to me and the assignee selector replace each other. Overdue
-means the deadline has passed; Due today uses your local calendar day; Next 7 days
+Combine search, assignee, priority, and deadline filters. **Clear filters** restores
+all tasks. **Assigned to me** selects your name in the assignee dropdown.
+Choose **All assignees** to clear that filter. Overdue
+means the deadline has passed. Due today uses your local calendar day. Next 7 days
 covers upcoming deadlines until midnight seven calendar days from today.
 Completed tasks are excluded from these deadline views. No due date includes
 completed tasks. Filters reset when navigating between projects.
@@ -41,7 +42,8 @@ successfully; failed moves retain the original status and display an error.
 
 ## Task comments and activity
 
-Open the comment icon on a task to view its discussion. Team members can post
+Select a task title or its comment icon to see the full description, comments
+and activity in a side panel. Team members can post
 plain-text comments (up to 4,000 characters), edit their own comments, and delete
 them after confirmation. Authors are bound by the server. Other teammates can
 read comments but cannot change them. Removed members and outsiders lose access.
@@ -149,14 +151,17 @@ Apply migrations after pulling this feature, including
 
 ## Appearance and My Account
 
-Use the sidebar's Dark mode toggle for a dark forest/mint palette. Light mode
-keeps the original colours. This browser remembers the choice across refreshes
-and sign-in sessions; the preference is local to this browser.
+Use **DE** or **EN** at the top of the sign-in screen or workspace to switch
+between German and English. Dates and interface text follow your selection.
+Names, tasks and comments stay as written. The sun and moon switch changes
+between the light and charcoal dark themes. This browser remembers both
+choices across refreshes and sign-in sessions. The GitHub icon opens the
+[TeamSync repository](https://github.com/VedantBandre/TeamSync) in a new tab.
 
-Open **My Account** from the signed-in profile in the sidebar (`/?view=account`).
+Select your avatar in the top bar to open **My Account** (`/?view=account`).
 Save a display name, nickname, photo, and an emoji/text status. Status presets and
-Clear status help update availability; status stays until explicitly changed.
-Names, photos, and status appear in the sidebar and the team member list. Other
+Clear status help update availability. Status stays until explicitly changed.
+Names, photos, and status appear in the desktop header and the team member list. Other
 teammates see updates on their next workspace refresh.
 
 `GET/PATCH /api/me/` reads/updates the caller's own profile. Username, email, member

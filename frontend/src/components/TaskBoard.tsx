@@ -1,8 +1,10 @@
+import { Avatar } from "./Avatar";
+import { Select } from "./Select";
 import {
   CalendarDays,
   GripVertical,
   MessageSquare,
-  Circle,
+  CircleDot,
   CircleCheck,
   CircleDashed,
   Pencil,
@@ -10,13 +12,23 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "../i18n";
 import type { Membership, Task, TaskStatus, TaskCounts } from "../lib/types";
-import { memberName, priorities, statuses } from "../lib/types";
+import { memberName, statuses } from "../lib/types";
+
+const priorityLabels = {
+  LOW: "Low priority",
+  MEDIUM: "Medium priority",
+  HIGH: "High priority",
+  URGENT: "Urgent priority",
+} as const;
 
 export function TaskBoard({
   tasks,
   counts,
   readOnly = false,
+  filtered = false,
+  unavailable = false,
   members,
   pending,
   onDiscuss,
@@ -28,6 +40,8 @@ export function TaskBoard({
   tasks: Task[];
   counts?: TaskCounts;
   readOnly?: boolean;
+  filtered?: boolean;
+  unavailable?: boolean;
   members: Membership[];
   pending: number | null;
   onDiscuss: (task: Task) => void;
@@ -36,13 +50,15 @@ export function TaskBoard({
   onStatus: (task: Task, status: TaskStatus) => void;
   onCreate: (status: TaskStatus) => void;
 }) {
+  const { t, locale } = useLanguage();
   const [dragged, setDragged] = useState<Task | null>(null);
   const [over, setOver] = useState<TaskStatus | null>(null);
-  const icons = [CircleDashed, Circle, CircleCheck];
+  const icons = [CircleDashed, CircleDot, CircleCheck];
   return (
     <div className="board">
       {statuses.map((status, index) => {
         const items = tasks.filter((task) => task.status === status.value);
+        const label = t(status.label);
         const Icon = icons[index];
         return (
           <section
@@ -79,19 +95,22 @@ export function TaskBoard({
             <div className="column-heading">
               <h2 id={`column-${status.value}`}>
                 <Icon size={17} />
-                {status.label}
+                {label}
                 <span className="count">
                   {counts?.[status.value] ?? items.length}
                 </span>
               </h2>
-              <button
-                className="icon-button"
-                aria-label={`Create task from ${status.label}`}
-                onClick={() => onCreate(status.value)}
-                disabled={pending !== null || readOnly}
-              >
-                <Plus size={17} />
-              </button>
+              {!readOnly && (
+                <button
+                  title={t("Create task in {status}", { status: label })}
+                  className="icon-button"
+                  aria-label={t("Create task from {status}", { status: label })}
+                  onClick={() => onCreate(status.value)}
+                  disabled={pending !== null}
+                >
+                  <Plus size={17} />
+                </button>
+              )}
             </div>
             <div className="column-cards">
               {items.map((task) => {
@@ -103,156 +122,179 @@ export function TaskBoard({
                 const overdue =
                   date && date.getTime() < Date.now() && task.status !== "DONE";
                 return (
-                  <article
-                    className={`task-card ${task.status === "DONE" ? "completed" : ""}`}
-                    key={task.id}
-                  >
+                  <article className="task-card" key={task.id}>
                     <div className="task-card-heading">
                       <span className="task-id">
-                        <span
-                          className="task-drag-handle"
-                          draggable={pending === null && !readOnly}
-                          title={`Drag ${task.title} to another column`}
-                          aria-hidden="true"
-                          onDragStart={(event) => {
-                            if (pending !== null || readOnly) {
-                              event.preventDefault();
-                              return;
-                            }
-                            event.dataTransfer.setData(
-                              "text/plain",
-                              String(task.id),
-                            );
-                            event.dataTransfer.effectAllowed = "move";
-                            const card = event.currentTarget.closest("article");
-                            if (card)
-                              event.dataTransfer.setDragImage(card, 20, 20);
-                            setDragged(task);
-                          }}
-                          onDragEnd={() => {
-                            setDragged(null);
-                            setOver(null);
-                          }}
-                        >
-                          <GripVertical size={15} />
-                        </span>
+                        {!readOnly && (
+                          <span
+                            className="task-drag-handle"
+                            draggable={pending === null && !readOnly}
+                            title={t("Drag {title} to another column", {
+                              title: task.title,
+                            })}
+                            aria-hidden="true"
+                            onDragStart={(event) => {
+                              if (pending !== null || readOnly) {
+                                event.preventDefault();
+                                return;
+                              }
+                              event.dataTransfer.setData(
+                                "text/plain",
+                                String(task.id),
+                              );
+                              event.dataTransfer.effectAllowed = "move";
+                              const card =
+                                event.currentTarget.closest("article");
+                              if (card)
+                                event.dataTransfer.setDragImage(card, 20, 20);
+                              setDragged(task);
+                            }}
+                            onDragEnd={() => {
+                              setDragged(null);
+                              setOver(null);
+                            }}
+                          >
+                            <GripVertical size={15} />
+                          </span>
+                        )}
                         TS-{task.id}
                       </span>
                       <div className="task-actions">
                         <button
                           className="icon-button"
-                          aria-label={`Comments and activity for ${task.title}`}
+                          title={t("Comments and activity")}
+                          aria-label={t("Comments and activity for {title}", {
+                            title: task.title,
+                          })}
                           onClick={() => onDiscuss(task)}
                           disabled={pending !== null}
                         >
                           <MessageSquare size={14} />
                         </button>
-                        <button
-                          className="icon-button"
-                          aria-label={`Edit ${task.title}`}
-                          onClick={() => onEdit(task)}
-                          disabled={pending !== null || readOnly}
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          className="icon-button"
-                          aria-label={`Delete ${task.title}`}
-                          onClick={() => onDelete(task)}
-                          disabled={pending !== null || readOnly}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {!readOnly && (
+                          <>
+                            <button
+                              className="icon-button"
+                              title={t("Edit task")}
+                              aria-label={t("Edit {title}", {
+                                title: task.title,
+                              })}
+                              onClick={() => onEdit(task)}
+                              disabled={pending !== null}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              className="icon-button destructive"
+                              title={t("Delete task")}
+                              aria-label={t("Delete {title}", {
+                                title: task.title,
+                              })}
+                              onClick={() => onDelete(task)}
+                              disabled={pending !== null}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
-                    <h3>{task.title}</h3>
+                    <h3>
+                      <button
+                        className="task-title"
+                        onClick={() => onDiscuss(task)}
+                        disabled={pending !== null}
+                      >
+                        {task.title}
+                      </button>
+                    </h3>
                     {task.description && <p>{task.description}</p>}
-                    <span
-                      className={`priority-badge priority-${task.priority.toLowerCase()}`}
-                    >
-                      {
-                        priorities.find(
-                          (priority) => priority.value === task.priority,
-                        )?.label
-                      }{" "}
-                      priority
-                    </span>
                     <div className="task-meta">
+                      <span
+                        className={`priority-badge priority-${task.priority.toLowerCase()}`}
+                      >
+                        {t(priorityLabels[task.priority])}
+                      </span>
                       {date && (
                         <time
                           className={overdue ? "overdue" : ""}
                           dateTime={task.due_date!}
+                          title={date.toLocaleString(locale)}
                         >
                           <CalendarDays size={13} />
-                          {date.toLocaleDateString(undefined, {
+                          {date.toLocaleDateString(locale, {
                             month: "short",
                             day: "numeric",
                           })}
-                          {overdue ? " · Overdue" : ""}
+                          {overdue && ` · ${t("Overdue")}`}
                         </time>
                       )}
+                    </div>
+                    <div className="task-footer">
                       <span
                         className={`assignee ${assigneeName ? "" : "unassigned"}`}
-                        title={assigneeName || "Unassigned"}
+                        title={assigneeName || t("Unassigned")}
                       >
                         {assigneeName ? (
                           <>
-                            <span className="avatar tiny">
-                              {assigneeName.slice(0, 2).toUpperCase()}
-                            </span>
-                            {assigneeName}
+                            <Avatar
+                              className="tiny"
+                              photo={assignee?.profile?.avatar}
+                              name={assigneeName}
+                            />
+                            <span>{assigneeName}</span>
                           </>
                         ) : (
-                          "Unassigned"
+                          t("Unassigned")
                         )}
                       </span>
+                      <label
+                        className="sr-only"
+                        htmlFor={`task-status-${task.id}`}
+                      >
+                        {t("Status of {title}", { title: task.title })}
+                      </label>
+                      <Select
+                        id={`task-status-${task.id}`}
+                        className="task-status"
+                        value={task.status}
+                        onChange={(event) =>
+                          onStatus(task, event.target.value as TaskStatus)
+                        }
+                        disabled={pending !== null || readOnly}
+                      >
+                        {statuses.map((choice) => (
+                          <option value={choice.value} key={choice.value}>
+                            {t(choice.label)}
+                          </option>
+                        ))}
+                      </Select>
                     </div>
-                    <label
-                      className="sr-only"
-                      htmlFor={`task-status-${task.id}`}
-                    >
-                      Status of {task.title}
-                    </label>
-                    <select
-                      id={`task-status-${task.id}`}
-                      className="task-status"
-                      value={task.status}
-                      onChange={(event) =>
-                        onStatus(task, event.target.value as TaskStatus)
-                      }
-                      disabled={pending !== null || readOnly}
-                    >
-                      {statuses.map((choice) => (
-                        <option value={choice.value} key={choice.value}>
-                          {choice.label}
-                        </option>
-                      ))}
-                    </select>
                   </article>
                 );
               })}
-              {items.length === 0 && (
+              {!unavailable && items.length === 0 && (
                 <div className="empty-column">
                   <Icon size={23} />
                   <p>
                     {counts && counts[status.value] > 0
-                      ? "More tasks are on another page."
-                      : status.value === "DONE"
-                        ? "Good work will land here."
-                        : status.value === "IN_PROGRESS"
-                          ? "Ready when you are."
-                          : "Room for your next idea."}
+                      ? t("More tasks are on another page.")
+                      : filtered
+                        ? t("No matching tasks.")
+                        : t("No tasks in this column.")}
                   </p>
                 </div>
               )}
-              <button
-                className="add-card"
-                onClick={() => onCreate(status.value)}
-                disabled={pending !== null || readOnly}
-              >
-                <Plus size={16} />
-                Add task
-              </button>
+              {!readOnly && (
+                <button
+                  className="add-card"
+                  onClick={() => onCreate(status.value)}
+                  disabled={pending !== null}
+                >
+                  <Plus size={16} />
+                  {t("Add task")}
+                </button>
+              )}
             </div>
           </section>
         );

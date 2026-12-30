@@ -105,6 +105,23 @@ test("board fits its content and remains usable across screen sizes", async ({
   await page.reload();
   await expect(page.locator(".task-card")).toHaveCount(4);
   await assertNoOverflow();
+  // The left background must reach the footer even on a board taller than the viewport.
+  await page.setViewportSize({ width: 1440, height: 560 });
+  const rail = page.getByRole("navigation", { name: "Workspace navigation" });
+  const navButton = rail.getByRole("button", { name: "Project board" });
+  const firstPosition = (await navButton.boundingBox())!.y;
+  const bounds = await rail.boundingBox();
+  expect(bounds!.y + bounds!.height).toBeCloseTo(
+    await page.evaluate(() => document.documentElement.scrollHeight),
+    0,
+  );
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  expect((await navButton.boundingBox())!.y).toBeCloseTo(firstPosition, 0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.setViewportSize({ width: 1440, height: 844 });
   expect(
     (await page.locator(".board-column").first().boundingBox())!.height,
   ).toBeGreaterThan(compactHeight + 150);

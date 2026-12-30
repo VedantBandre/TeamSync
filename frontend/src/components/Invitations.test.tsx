@@ -93,6 +93,76 @@ it("retains the generated link when a later invitation creation fails", async ()
     `${window.location.origin}/?invite=${token}`,
   );
 });
+it("pages in both directions and keeps refresh on the current page", async () => {
+  const actor = userEvent.setup();
+  const path = "/invitations/?organization=4";
+  vi.mocked(request).mockImplementation(async (url) =>
+    url === `${path}&page=2`
+      ? { results: [invitation], previous: path, next: null, count: 21 }
+      : {
+          results: [{ ...invitation, id: 21 }],
+          previous: null,
+          next: `${path}&page=2`,
+          count: 21,
+        },
+  );
+  render(<InvitationManager organization={organization} />);
+  await actor.click(
+    await screen.findByRole("button", { name: "Revoke invitation 21" }),
+  );
+  await actor.click(screen.getByRole("button", { name: "Older invitations" }));
+  expect(await screen.findByText("Invitation #1")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Older invitations" }),
+  ).toBeDisabled();
+  await actor.click(
+    screen.getByRole("button", { name: "Refresh invitations" }),
+  );
+  expect(request).toHaveBeenLastCalledWith(`${path}&page=2`);
+  await actor.click(screen.getByRole("button", { name: "Newer invitations" }));
+  expect(await screen.findByText("Invitation #21")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Newer invitations" }),
+  ).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Confirm revoke" }),
+  ).not.toBeInTheDocument();
+});
+it("prevents stale actions during refresh and removes a link used elsewhere", async () => {
+  const actor = userEvent.setup();
+  const empty = { next: null, previous: null, count: 0, results: [] };
+  vi.mocked(request).mockResolvedValueOnce(empty);
+  vi.mocked(save).mockResolvedValueOnce({ ...invitation, token });
+  render(<InvitationManager organization={organization} />);
+  await screen.findByText("No invitations yet.");
+  await actor.click(screen.getByRole("button", { name: "Create invitation" }));
+  await actor.click(
+    await screen.findByRole("button", { name: "Revoke invitation 1" }),
+  );
+  let finish!: (value: unknown) => void;
+  vi.mocked(request).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await actor.click(
+    screen.getByRole("button", { name: "Refresh invitations" }),
+  );
+  expect(
+    screen.queryByRole("button", { name: "Confirm revoke" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Copy invitation link" }),
+  ).toBeDisabled();
+  finish({
+    ...empty,
+    count: 1,
+    results: [{ ...invitation, state: "ACCEPTED" }],
+  });
+  expect(await screen.findByText("accepted")).toBeVisible();
+  expect(screen.queryByLabelText("Invitation link")).not.toBeInTheDocument();
+  expect(save).toHaveBeenCalledTimes(1);
+});
 it("previews without automatically joining and removes the token after joining", async () => {
   window.history.replaceState(null, "", `/?invite=${token}`);
   const actor = userEvent.setup();
