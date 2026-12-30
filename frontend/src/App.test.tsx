@@ -684,7 +684,7 @@ it("keeps the confirmation open when archiving fails", async () => {
   expect(data.projects[0].archived_at).toBeNull();
 });
 
-it("saves account details and updates the sidebar", async () => {
+it("saves account details and updates the workspace header", async () => {
   const actor = userEvent.setup();
   await openWorkspace();
   await actor.click(screen.getByRole("button", { name: "My Account" }));
@@ -699,6 +699,54 @@ it("saves account details and updates the sidebar", async () => {
   expect(screen.getByRole("button", { name: "My Account" })).toHaveTextContent(
     "Focusing",
   );
+});
+
+it("shows emoji-only statuses in the header and member list", async () => {
+  const actor = userEvent.setup();
+  user.status_emoji = "🌴";
+  data.memberships[0].profile = { status_emoji: user.status_emoji };
+  await openWorkspace();
+  expect(screen.getByRole("button", { name: "My Account" })).toHaveTextContent(
+    "🌴",
+  );
+  await actor.click(screen.getByRole("button", { name: "Team members" }));
+  expect(await screen.findByRole("table")).toHaveTextContent("🌴");
+});
+
+it("translates validation feedback when the language changes", async () => {
+  const actor = userEvent.setup();
+  render(<App />);
+  fetchMock.mockResolvedValueOnce(
+    json({ username: ["This field may not be blank."] }, 400),
+  );
+  await actor.type(screen.getByLabelText("Username"), "alice");
+  await actor.type(screen.getByLabelText("Password", { exact: true }), "draft");
+  await actor.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This field may not be blank.",
+  );
+  await actor.click(screen.getByRole("radio", { name: "Deutsch" }));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Dieses Feld darf nicht leer sein.",
+  );
+  expect(screen.getByLabelText("Benutzername")).toHaveValue("alice");
+  expect(screen.getByLabelText("Passwort", { exact: true })).toHaveValue(
+    "draft",
+  );
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("keeps task titles literal inside translated labels and dialogs", async () => {
+  localStorage.setItem("teamsync.language", "de");
+  data.tasks[0].title = "Done {title}";
+  setSession({ access: "access", refresh: "refresh" });
+  render(<App />);
+  const open = await screen.findByRole("button", {
+    name: "„Done {title}“ bearbeiten",
+  });
+  await userEvent.click(open);
+  expect(screen.getByRole("dialog")).toHaveAccessibleName("Aufgabe bearbeiten");
+  expect(screen.getByLabelText("Aufgabentitel")).toHaveValue("Done {title}");
 });
 
 it("toggles dark mode and remembers the preference", async () => {

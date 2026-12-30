@@ -26,6 +26,23 @@ test("guests can explore and edit a fresh demo without signing in", async ({
     .analyze();
   expect(accessibility.violations.map(({ id }) => id)).toEqual([]);
 
+  const create = page.getByRole("button", { name: "New task", exact: true });
+  await create.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(create).toBeFocused();
+
+  const mine = page.getByLabel("Assigned to me");
+  const assignee = page.getByLabel("Filter by assignee");
+  await mine.check();
+  await expect(assignee.locator("option:checked")).toHaveText("Demo Guest");
+  await assignee.selectOption("all");
+  await expect(mine).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(
+    0,
+  );
+
   const status = page.getByLabel(`Status of ${task}`);
   await expect(status).toHaveValue("IN_PROGRESS");
   await status.selectOption("DONE");

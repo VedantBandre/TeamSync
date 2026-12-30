@@ -1,14 +1,18 @@
+import { useLanguage } from "../i18n";
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import type { User } from "../lib/types";
 import { clearSession, request, save } from "../lib/api";
 import { Dialog } from "./Dialog";
 import { ErrorNotice, Field } from "./Form";
+import { PasswordInput } from "./PasswordInput";
 
 interface DeletionCheck {
   can_delete: boolean;
   blocked_teams: { id: number; name: string }[];
 }
 export function DeleteAccount({ user }: { user: User }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [check, setCheck] = useState<DeletionCheck | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,14 +31,17 @@ export function DeleteAccount({ user }: { user: User }) {
   }
   return (
     <section
-      className="account-card account-danger"
+      className="panel account-panel account-danger"
       aria-labelledby="delete-account-heading"
     >
-      <h2 id="delete-account-heading">Delete account</h2>
-      <p className="muted">
-        Permanently remove your profile and sign out every session. Shared team
-        work stays with the team.
-      </p>
+      <div>
+        <h2 id="delete-account-heading">{t("Delete account")}</h2>
+        <p className="muted">
+          {t(
+            "Permanently remove your profile and sign out on all devices. Your team keeps shared tasks and comments.",
+          )}
+        </p>
+      </div>
       <button
         className="button danger"
         onClick={() => {
@@ -42,29 +49,29 @@ export function DeleteAccount({ user }: { user: User }) {
           void inspect();
         }}
       >
-        Delete my account
+        <Trash2 size={16} /> {t("Delete my account")}
       </button>
       {open && (
         <Dialog
-          title="Delete your account?"
+          title={t("Delete your account?")}
           busy={busy}
           onClose={() => {
             if (!busy) setOpen(false);
           }}
         >
           <p>
-            This cannot be undone. Your profile photo, recovery email and login
-            sessions will be removed. Shared tasks and comments remain,
-            attributed to “Deleted member”. Teams you created transfer to
-            another admin.
+            {t(
+              "This cannot be undone. Your profile photo, recovery email and login sessions will be removed. Shared tasks and comments remain, attributed to “Deleted member”. Teams you created transfer to another admin.",
+            )}
           </p>
           <ErrorNotice error={error} />
-          {busy && !check && <p role="status">Checking your teams…</p>}
+          {busy && !check && <p role="status">{t("Checking your teams…")}</p>}
           {check && !check.can_delete && (
             <div className="deletion-blockers" role="status">
               <p>
-                You are the only admin for these teams. Promote another admin,
-                or explicitly delete each team first:
+                {t(
+                  "You are the only admin for these teams. Promote another admin, or explicitly delete each team first:",
+                )}
               </p>
               <ul>
                 {check.blocked_teams.map((team) => (
@@ -78,18 +85,18 @@ export function DeleteAccount({ user }: { user: User }) {
                 onClick={() => void inspect()}
                 disabled={busy}
               >
-                Check again
+                {t("Check again")}
               </button>
             </div>
           )}
           {!check && !busy && (
             <button className="text-button" onClick={() => void inspect()}>
-              Try checking again
+              {t("Try checking again")}
             </button>
           )}
           {check?.can_delete && (
             <form
-              aria-label="Delete account"
+              aria-label={t("Delete account")}
               onSubmit={async (event) => {
                 event.preventDefault();
                 const form = new FormData(event.currentTarget);
@@ -109,22 +116,22 @@ export function DeleteAccount({ user }: { user: User }) {
                 }
               }}
             >
-              <fieldset disabled={busy}>
+              <fieldset className="deletion-fields" disabled={busy}>
                 <Field
-                  label="Current password to delete account"
+                  label={t("Current password to delete account")}
                   name="deletion_password"
                 >
-                  <input
+                  <PasswordInput
+                    label={t("deletion password")}
                     id="deletion_password"
                     name="deletion_password"
-                    type="password"
                     maxLength={256}
                     autoComplete="current-password"
                     required
                   />
                 </Field>
                 <Field
-                  label={`Type ${user.username} to confirm`}
+                  label={t("Type {name} to confirm", { name: user.username })}
                   name="confirm_username"
                   error={error}
                 >
@@ -140,23 +147,20 @@ export function DeleteAccount({ user }: { user: User }) {
                     )}
                   />
                 </Field>
-                <div className="dialog-actions">
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => setOpen(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="button danger"
-                    disabled={busy}
-                  >
-                    {busy ? "Deleting…" : "Permanently delete account"}
-                  </button>
-                </div>
               </fieldset>
+              <div className="dialog-actions">
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="button secondary"
+                  onClick={() => setOpen(false)}
+                >
+                  {t("Cancel")}
+                </button>
+                <button type="submit" className="button danger" disabled={busy}>
+                  {busy ? t("Deleting…") : t("Permanently delete account")}
+                </button>
+              </div>
             </form>
           )}
         </Dialog>

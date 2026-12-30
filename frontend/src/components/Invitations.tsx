@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link, UserPlus } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Layers3,
+  Link,
+  RefreshCw,
+  UserPlus,
+} from "lucide-react";
 import { ApiError, request, save } from "../lib/api";
 import type {
   Invitation,
@@ -9,14 +18,18 @@ import type {
   User,
 } from "../lib/types";
 import { navigateWorkspace, workspaceLink } from "../lib/navigation";
+import { useLanguage } from "../i18n";
 import { ErrorNotice } from "./Form";
+import { Preferences } from "./Preferences";
 
 export function InvitationManager({
   organization,
 }: {
   organization: Organization;
 }) {
+  const { t, locale, translateMessage } = useLanguage();
   const [data, setData] = useState<Page<Invitation> | null>(null);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -40,15 +53,19 @@ export function InvitationManager({
       active = false;
     };
   }, [path]);
-  async function refresh(page = "1") {
+  async function refresh(target = page) {
+    setConfirm(null);
     setLoading(true);
     setError(null);
+    setNotice("");
     try {
-      setData(
-        await request<Page<Invitation>>(
-          `${path}&page=${encodeURIComponent(page)}`,
-        ),
-      );
+      const rows = await request<Page<Invitation>>(`${path}&page=${target}`);
+      setPage(target);
+      setData(rows);
+      setLink((current) => {
+        const source = rows.results.find((item) => item.id === current?.id);
+        return source && source.state !== "ACTIVE" ? null : current;
+      });
     } catch (failure) {
       setError(failure);
     } finally {
@@ -56,27 +73,31 @@ export function InvitationManager({
     }
   }
   async function create() {
-    if (busy) return;
+    if (busy || loading) return;
+    setConfirm(null);
     setBusy(true);
     setError(null);
     setNotice("");
     try {
-      const invitation = await save<Invitation & { token: string }>(
-        "/invitations/",
-        { organization: organization.id },
-      );
+      const { token, ...invitation } = await save<
+        Invitation & { token: string }
+      >("/invitations/", { organization: organization.id });
       const url = new URL("/", window.location.origin);
-      url.searchParams.set("invite", invitation.token);
+      url.searchParams.set("invite", token);
       setLink({ id: invitation.id, url: url.href });
+      if (data?.next || data?.previous) {
+        await refresh(1);
+      } else {
+        setData(
+          (current) =>
+            current && {
+              ...current,
+              count: current.count + 1,
+              results: [invitation, ...current.results],
+            },
+        );
+      }
       setNotice("Invitation ready. Copy the link before leaving this page.");
-      setData(
-        (current) =>
-          current && {
-            ...current,
-            count: current.count + 1,
-            results: [invitation, ...current.results],
-          },
-      );
     } catch (failure) {
       setError(failure);
     } finally {
@@ -84,6 +105,7 @@ export function InvitationManager({
     }
   }
   async function revoke(id: number) {
+    if (busy || loading) return;
     setBusy(true);
     setError(null);
     try {
@@ -110,77 +132,101 @@ export function InvitationManager({
     }
   }
   async function copy() {
-    if (!link) return;
+    if (!link || busy || loading) return;
+    setBusy(true);
     try {
       await navigator.clipboard.writeText(link.url);
       setNotice("Invitation link copied.");
     } catch {
       setNotice("Select the invitation link below and copy it manually.");
+    } finally {
+      setBusy(false);
     }
   }
   return (
     <section
-      className="invitations-panel"
+      className="panel invitations-panel"
       aria-labelledby="invitations-heading"
     >
       <div className="panel-heading">
         <h2 id="invitations-heading">
-          <UserPlus size={18} /> Invite teammates
+          <UserPlus size={18} /> {t("Invite teammates")}
         </h2>
-        <button
-          className="button secondary"
-          onClick={() => void create()}
-          disabled={busy || loading || !data}
-        >
-          <Link size={16} />
-          Create invitation
-        </button>
-      </div>
-      <p className="form-hint">
-        Each link lets one person join as a member and expires in 7 days. Share
-        it with the person you want to invite.
-      </p>
-      <ErrorNotice error={error} />
-      {notice && (
-        <p className="invite-notice" role="status">
-          {notice}
-        </p>
-      )}
-      {link && (
-        <div className="invite-link">
-          <label htmlFor="invitation-link">Invitation link</label>
-          <input
-            id="invitation-link"
-            readOnly
-            value={link.url}
-            onFocus={(event) => event.currentTarget.select()}
-          />
-          <button className="button secondary" onClick={() => void copy()}>
-            Copy invitation link
+        <div className="invite-actions">
+          <button
+            className="icon-button"
+            title={t("Refresh invitations")}
+            aria-label={t("Refresh invitations")}
+            disabled={busy || loading}
+            onClick={() => void refresh()}
+          >
+            <RefreshCw size={16} className={loading ? "spin" : ""} />
+          </button>
+          <button
+            className="button secondary"
+            onClick={() => void create()}
+            disabled={busy || loading || !data}
+          >
+            <Link size={16} />
+            {t("Create invitation")}
           </button>
         </div>
-      )}
-      {loading && <p className="form-hint">Loading invitations…</p>}
-      <button
-        className="text-button"
-        disabled={busy || loading}
-        onClick={() => void refresh()}
-      >
-        Refresh invitations
-      </button>
-      {data?.count === 0 && <p className="form-hint">No invitations yet.</p>}
+      </div>
+      <div className="invite-details">
+        <p className="form-hint">
+          {t(
+            "Each link lets one person join as a member and expires in 7 days.",
+          )}
+        </p>
+        <ErrorNotice error={error} />
+        {notice && (
+          <p className="success-notice" role="status">
+            {translateMessage(notice)}
+          </p>
+        )}
+        {link && (
+          <div className="invite-link">
+            <div className="field">
+              <label htmlFor="invitation-link">{t("Invitation link")}</label>
+              <input
+                id="invitation-link"
+                readOnly
+                value={link.url}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </div>
+            <button
+              className="button secondary"
+              onClick={() => void copy()}
+              disabled={busy || loading}
+            >
+              <Copy size={16} />
+              {t("Copy invitation link")}
+            </button>
+          </div>
+        )}
+        {loading ? (
+          <p className="form-hint" role="status">
+            {t("Loading invitations…")}
+          </p>
+        ) : (
+          data?.count === 0 && (
+            <p className="form-hint">{t("No invitations yet.")}</p>
+          )
+        )}
+      </div>
       <ul className="invitation-list">
         {data?.results.map((invitation) => (
           <li key={invitation.id}>
             <div>
-              <strong>Invitation #{invitation.id}</strong>
+              <strong>{t("Invitation #{id}", { id: invitation.id })}</strong>
               <span
                 className={`invite-state state-${invitation.state.toLowerCase()}`}
               >
-                {invitation.state.toLowerCase()}
+                {translateMessage(invitation.state.toLowerCase())}
               </span>
               <p>
-                {invitation.state === "ACTIVE" ? "Expires" : "Created"}{" "}
+                {t(invitation.state === "ACTIVE" ? "Expires" : "Created")}{" "}
                 <time
                   dateTime={
                     invitation.state === "ACTIVE"
@@ -192,38 +238,40 @@ export function InvitationManager({
                     invitation.state === "ACTIVE"
                       ? invitation.expires_at
                       : invitation.created_at,
-                  ).toLocaleString()}
+                  ).toLocaleString(locale)}
                 </time>
               </p>
             </div>
             {invitation.state === "ACTIVE" && (
-              <div className="comment-actions">
+              <div className="invite-actions">
                 {confirm === invitation.id ? (
                   <>
-                    <span>Revoke this link?</span>
+                    <span>{t("Revoke this link?")}</span>
                     <button
                       className="text-button danger-text"
                       onClick={() => void revoke(invitation.id)}
-                      disabled={busy}
+                      disabled={busy || loading}
                     >
-                      Confirm revoke
+                      {t("Confirm revoke")}
                     </button>
                     <button
                       className="text-button"
                       onClick={() => setConfirm(null)}
-                      disabled={busy}
+                      disabled={busy || loading}
                     >
-                      Keep invitation
+                      {t("Keep invitation")}
                     </button>
                   </>
                 ) : (
                   <button
-                    className="text-button"
-                    aria-label={`Revoke invitation ${invitation.id}`}
+                    className="text-button danger-text"
+                    aria-label={t("Revoke invitation {id}", {
+                      id: invitation.id,
+                    })}
                     onClick={() => setConfirm(invitation.id)}
                     disabled={busy || loading}
                   >
-                    Revoke
+                    {t("Revoke")}
                   </button>
                 )}
               </div>
@@ -231,20 +279,24 @@ export function InvitationManager({
           </li>
         ))}
       </ul>
-      {data?.next && (
-        <button
-          className="text-button"
-          disabled={busy || loading}
-          onClick={() =>
-            void refresh(
-              new URL(data.next!, window.location.origin).searchParams.get(
-                "page",
-              ) || "1",
-            )
-          }
-        >
-          Older invitations
-        </button>
+      {(data?.previous || data?.next) && (
+        <nav className="invite-pages" aria-label={t("Invitation pages")}>
+          <button
+            className="button secondary"
+            disabled={busy || loading || !data.previous}
+            onClick={() => void refresh(page - 1)}
+          >
+            <ChevronLeft size={16} /> {t("Newer invitations")}
+          </button>
+          <span>{t("Page {page}", { page })}</span>
+          <button
+            className="button secondary"
+            disabled={busy || loading || !data.next}
+            onClick={() => void refresh(page + 1)}
+          >
+            {t("Older invitations")} <ChevronRight size={16} />
+          </button>
+        </nav>
       )}
     </section>
   );
@@ -259,13 +311,16 @@ export function AcceptInvitation({
   user: User;
   onLogout: () => void;
 }) {
+  const { t } = useLanguage();
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    document.title = "Team invitation · TeamSync";
+    document.title = t("Team invitation · TeamSync");
+  }, [t]);
+  useEffect(() => {
     let active = true;
     save<InvitationPreview>("/invitations/preview/", { token })
       .then((result) => {
@@ -302,35 +357,50 @@ export function AcceptInvitation({
   }
   return (
     <main className="connection-screen">
-      <div className="invitation-card">
+      <div className="standalone-preferences">
+        <Preferences />
+      </div>
+      <div className="panel invitation-card">
         <div className="brand">
-          <UserPlus size={25} /> TeamSync
+          <span className="brand-mark">
+            <Layers3 size={22} />
+          </span>
+          TeamSync
         </div>
-        <p className="eyebrow">TEAM INVITATION</p>
-        <h1>{preview ? `${preview.organization_name}` : "Join your team"}</h1>
-        <p className="form-hint">
-          Signed in as <strong>{user.username}</strong>.
-        </p>
+        <div>
+          <p className="eyebrow">{t("Team invitation")}</p>
+          <h1>{preview?.organization_name ?? t("Join your team")}</h1>
+          <p className="form-hint">
+            {t("Signed in as")} <strong>{user.username}</strong>.
+          </p>
+        </div>
         <ErrorNotice error={error} />
         {loading ? (
-          <p role="status">Opening invitation…</p>
+          <p role="status">{t("Opening invitation…")}</p>
         ) : preview ? (
           <>
             <p>
-              {preview.already_member
-                ? "You already belong to this team."
-                : "You’re invited to join as a member. You’ll be able to work on the team’s projects and tasks."}
+              {t(
+                preview.already_member
+                  ? "You already belong to this team."
+                  : "Join as a member to work on this team’s projects and tasks.",
+              )}
             </p>
             <button
               className="button primary"
               disabled={busy}
               onClick={() => void join()}
             >
-              {busy
-                ? "Joining…"
-                : preview.already_member
-                  ? "Open team"
-                  : "Join team"}
+              {t(
+                preview.already_member
+                  ? busy
+                    ? "Opening…"
+                    : "Open team"
+                  : busy
+                    ? "Joining…"
+                    : "Join team",
+              )}
+              <ArrowRight size={16} />
             </button>
           </>
         ) : (
@@ -342,19 +412,19 @@ export function AcceptInvitation({
               setAttempt((value) => value + 1);
             }}
           >
-            Try again
+            {t("Try again")}
           </button>
         )}
         <div className="invitation-footer">
           <button className="text-button" disabled={busy} onClick={onLogout}>
-            Use another account
+            {t("Use another account")}
           </button>
           <button
             className="text-button"
             disabled={busy}
             onClick={() => navigateWorkspace("/", true)}
           >
-            Go to my workspace
+            {t("Go to my workspace")}
           </button>
         </div>
       </div>

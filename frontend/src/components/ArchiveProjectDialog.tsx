@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../i18n";
 import { save } from "../lib/api";
 import type { Project } from "../lib/types";
 import { Dialog } from "./Dialog";
@@ -15,11 +16,12 @@ export function ArchiveProjectDialog({
   onSaved: (project: Project) => void;
   onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   return (
     <Dialog
-      title={restore ? "Restore this project?" : "Archive this project?"}
+      title={t(restore ? "Restore this project?" : "Archive this project?")}
       busy={busy}
       onClose={onClose}
     >
@@ -44,10 +46,12 @@ export function ArchiveProjectDialog({
       >
         <ErrorNotice error={error} />
         <p className="delete-description">
-          <strong>{project.name}</strong>
-          {restore
-            ? " will return to the active project list. Your team can edit its tasks and comments again."
-            : " will move to Archived projects. Tasks, comments, and history will be kept, and the project will become read-only. An admin can restore it later."}
+          <strong>{project.name}</strong>{" "}
+          {t(
+            restore
+              ? "will return to the active project list. Your team can edit its tasks and comments again."
+              : "will move to Archived projects. Tasks, comments, and history will be kept, and the project will become read-only. An admin can restore it later.",
+          )}
         </p>
         <div className="dialog-actions">
           <button
@@ -56,10 +60,13 @@ export function ArchiveProjectDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t("Cancel")}
           </button>
-          <SubmitButton busy={busy}>
-            {restore ? "Restore project" : "Archive project"}
+          <SubmitButton
+            busy={busy}
+            busyLabel={t(restore ? "Restoring…" : "Archiving…")}
+          >
+            {t(restore ? "Restore project" : "Archive project")}
           </SubmitButton>
         </div>
       </form>

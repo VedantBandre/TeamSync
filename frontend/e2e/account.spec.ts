@@ -2,7 +2,38 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import path from "node:path";
 
-test("profile editing and the green dark theme survive refresh", async ({
+test("opening My Account as the workspace loads keeps the account view", async ({
+  page,
+}) => {
+  await page.route("**/api/**", (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith("/me/")
+        ? { id: 1, username: "alex", email: "" }
+        : [],
+    }),
+  );
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      "teamsync.session",
+      JSON.stringify({ access: "test", refresh: "test" }),
+    );
+    // Trigger the click between the first board render and URL normalization.
+    const observer = new MutationObserver(() => {
+      const profile =
+        document.querySelector<HTMLButtonElement>(".profile-link");
+      if (profile && document.querySelector(".onboarding")) {
+        observer.disconnect();
+        profile.click();
+      }
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "My Account" })).toBeVisible();
+  await expect(page).toHaveURL(/\?view=account$/);
+});
+
+test("profile editing and the dark theme survive refresh", async ({
   page,
   request,
 }, testInfo) => {

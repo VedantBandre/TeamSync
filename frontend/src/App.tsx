@@ -14,8 +14,22 @@ import { ErrorNotice } from "./components/Form";
 import { AcceptInvitation } from "./components/Invitations";
 import { navigateWorkspace, useWorkspaceLocation } from "./lib/navigation";
 import { Workspace } from "./components/Workspace";
+import { LanguageContext, useLanguage, useLanguagePreference } from "./i18n";
+import { ServerStatus } from "./components/ServerStatus";
+import { Preferences } from "./components/Preferences";
 
 export default function App() {
+  const preference = useLanguagePreference();
+  return (
+    <LanguageContext.Provider value={preference}>
+      <ServerStatus />
+      <Session />
+    </LanguageContext.Provider>
+  );
+}
+
+function Session() {
+  const { t } = useLanguage();
   const [recoveryLink, setRecoveryLink] = useState<RecoveryLink | null>(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const action = params.get("action");
@@ -107,6 +121,9 @@ export default function App() {
   if (restoring || error)
     return (
       <main className="connection-screen">
+        <div className="standalone-preferences">
+          <Preferences />
+        </div>
         <div className="brand">
           <span className="brand-mark">
             <Layers3 size={23} />
@@ -115,7 +132,8 @@ export default function App() {
         </div>
         {restoring ? (
           <p>
-            <LoaderCircle className="spin" size={20} /> Opening your workspace…
+            <LoaderCircle className="spin" size={20} />{" "}
+            {t("Opening your workspace…")}
           </p>
         ) : (
           <>
@@ -128,10 +146,10 @@ export default function App() {
                 setAttempt(attempt + 1);
               }}
             >
-              Try again
+              {t("Try again")}
             </button>
             <button className="text-button" onClick={clearSession}>
-              Back to sign in
+              {t("Back to sign in")}
             </button>
           </>
         )}
@@ -140,14 +158,17 @@ export default function App() {
   if (user?.is_demo && inviteToken)
     return (
       <main className="connection-screen">
-        <h1>Sign in to join this team</h1>
-        <p>Exit the demo to continue with your TeamSync account.</p>
+        <div className="standalone-preferences">
+          <Preferences />
+        </div>
+        <h1>{t("Sign in to join this team")}</h1>
+        <p>{t("Exit the demo to continue with your TeamSync account.")}</p>
         <button
           className="button primary"
           disabled={signingOut}
           onClick={signOut}
         >
-          Exit demo
+          {t("Exit demo")}
         </button>
       </main>
     );

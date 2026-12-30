@@ -211,7 +211,9 @@ test("an admin invites a teammate through sign-in and can revoke unused links", 
     page.getByRole("heading", { name: "Meet your team." }),
   ).toBeVisible();
   expect(new URL(page.url()).searchParams.has("invite")).toBe(false);
-  await expect(page.getByText(guest, { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("table").getByText(guest, { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create invitation", exact: true }),
   ).toHaveCount(0);

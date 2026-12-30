@@ -1,5 +1,8 @@
+import { useLanguage } from "../i18n";
+import { Avatar } from "./Avatar";
 import { Account } from "./Account";
-import { ThemeToggle } from "./ThemeToggle";
+import { WorkspaceNavigation, ProjectNavigation } from "./WorkspaceNavigation";
+import { Select } from "./Select";
 import { useEffect, useRef, useState } from "react";
 import { ArchiveProjectDialog } from "./ArchiveProjectDialog";
 import { InvitationManager } from "./Invitations";
@@ -12,23 +15,16 @@ import {
   ArrowRight,
   Archive,
   ArchiveRestore,
-  CheckCheck,
-  ChevronRight,
-  CircleCheck,
   Folder,
   FolderPlus,
   Layers3,
   Link,
-  LayoutDashboard,
-  ListTodo,
   LoaderCircle,
-  LogOut,
   Pencil,
   Plus,
   RefreshCw,
   Search,
   Trash2,
-  Users,
 } from "lucide-react";
 import { loadWorkspace, save } from "../lib/api";
 import {
@@ -67,6 +63,7 @@ export function Workspace({
   onLogout: () => void;
   signingOut: boolean;
 }) {
+  const { t, locale, translateMessage } = useLanguage();
   const metadataSequence = useRef(0);
   const [boardRevision, setBoardRevision] = useState(0);
   const [syncError, setSyncError] = useState(false);
@@ -80,7 +77,6 @@ export function Workspace({
     copied: boolean;
   } | null>(null);
   const [query, setQuery] = useState("");
-  const [mine, setMine] = useState(false);
   const [assignee, setAssignee] = useState("all");
   const [due, setDue] = useState<DueFilter>("all");
   const [priority, setPriority] = useState("all");
@@ -127,12 +123,18 @@ export function Workspace({
     (item) => item.organization === organization?.id && item.archived_at,
   );
   useEffect(() => {
-    if (!loaded) return;
+    // A click can change the URL before the previous render's effect runs.
+    if (
+      !loaded ||
+      window.location.pathname + window.location.search !== location
+    )
+      return;
     if (demoAccountRoute)
       navigateWorkspace(workspaceLink(organization?.id, project?.id), true);
     else if (!unavailable) navigateWorkspace(canonical, true);
   }, [
     loaded,
+    location,
     unavailable,
     canonical,
     demoAccountRoute,
@@ -140,23 +142,24 @@ export function Workspace({
     project?.id,
   ]);
   useEffect(() => {
-    document.title = unavailable
-      ? "Workspace unavailable · TeamSync"
+    const team = organization?.name || t("Your team");
+    const pageTitle = unavailable
+      ? t("Workspace unavailable")
       : tab === "account"
-        ? "My Account · TeamSync"
-        : tab === "members"
-          ? `${organization?.name || "Your team"} · Members · TeamSync`
-          : tab === "archived"
-            ? `${organization?.name || "Your team"} · Archived projects · TeamSync`
-            : `${project?.name || organization?.name || "Your workspace"} · TeamSync`;
-  }, [unavailable, tab, organization?.name, project?.name]);
+        ? t("My Account")
+        : tab === "members" || tab === "archived"
+          ? [team, t(tab === "members" ? "Members" : "Archived projects")].join(
+              " · ",
+            )
+          : project?.name || organization?.name || t("Your workspace");
+    document.title = pageTitle + " · TeamSync";
+  }, [unavailable, tab, organization?.name, project?.name, t]);
   useEffect(() => {
     const reset = () => {
       setEditor(null);
       setDiscussion(null);
       setArchiveAction(null);
       setQuery("");
-      setMine(false);
       setAssignee("all");
       setDue("all");
       setPriority("all");
@@ -179,7 +182,7 @@ export function Workspace({
     project?.id,
     {
       query,
-      assignee: mine ? String(user.id) : assignee,
+      assignee,
       due,
       priority,
     },
@@ -204,14 +207,9 @@ export function Workspace({
     }
   }, loaded && !user.is_demo);
   const filtersActive =
-    !!query ||
-    mine ||
-    assignee !== "all" ||
-    due !== "all" ||
-    priority !== "all";
+    !!query || assignee !== "all" || due !== "all" || priority !== "all";
   function clearFilters() {
     setQuery("");
-    setMine(false);
     setAssignee("all");
     setDue("all");
     setPriority("all");
@@ -315,252 +313,70 @@ export function Workspace({
   }
   const openTask = (status: TaskStatus = "TODO") =>
     setEditor({ kind: "task", status });
+  const archiveLabel = t(
+    project?.archived_at ? "Restore project" : "Archive project",
+  );
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="/">
-          <span className="brand-mark">
-            <Layers3 size={23} />
-          </span>
-          TeamSync<span className="brand-dot">.</span>
-        </a>
-        <div className="team-switcher">
-          <label className="small-label" htmlFor="team-select">
-            WORKSPACE
-          </label>
-          {data.organizations.length > 0 ? (
-            <select
-              id="team-select"
-              value={organization?.id || ""}
-              onChange={(event) => selectTeam(Number(event.target.value))}
-            >
-              {!organization && (
-                <option value="" disabled>
-                  Choose a team
-                </option>
-              )}
-              {data.organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="muted">Your team goes here</p>
-          )}
-          <button
-            className="text-button new-team"
-            onClick={() => setEditor({ kind: "organization" })}
-            disabled={loading || !loaded}
-          >
-            <Plus size={14} />
-            Create a team
-          </button>
-        </div>
-        <nav aria-label="Workspace navigation">
-          <button
-            className={`nav-item ${tab === "board" ? "active" : ""}`}
-            onClick={() => selectTab("board")}
-          >
-            <LayoutDashboard size={18} />
-            Project board
-          </button>
-          <button
-            className={`nav-item ${tab === "members" ? "active" : ""}`}
-            onClick={() => selectTab("members")}
-            disabled={!organization}
-          >
-            <Users size={18} />
-            Team members
-            {members.length > 0 && (
-              <span className="nav-count">{members.length}</span>
-            )}
-          </button>
-          <button
-            className={`nav-item ${tab === "archived" ? "active" : ""}`}
-            onClick={() => selectTab("archived")}
-            disabled={!organization}
-          >
-            <Archive size={18} />
-            Archived projects
-            {archivedProjects.length > 0 && (
-              <span className="nav-count">{archivedProjects.length}</span>
-            )}
-          </button>
-        </nav>
-        <div className="sidebar-section-title">
-          <span className="small-label">PROJECTS</span>
-          {isAdmin && (
-            <button
-              className="icon-button"
-              aria-label="Create project"
-              disabled={loading}
-              onClick={() => setEditor({ kind: "project" })}
-            >
-              <Plus size={16} />
-            </button>
-          )}
-        </div>
-        <nav className="project-nav" aria-label="Projects">
-          {projects.map((item) => (
-            <a
-              key={item.id}
-              className={`project-link ${item.id === project?.id && tab === "board" ? "selected" : ""}`}
-              href={workspaceLink(item.organization, item.id)}
-              aria-current={
-                item.id === project?.id && tab === "board" ? "page" : undefined
-              }
-              onClick={(event) => {
-                if (
-                  event.button === 0 &&
-                  !event.metaKey &&
-                  !event.ctrlKey &&
-                  !event.shiftKey &&
-                  !event.altKey
-                ) {
-                  event.preventDefault();
-                  selectProject(item.id);
-                }
-              }}
-            >
-              <span className="project-dot" />
-              <span>{item.name}</span>
-              <ChevronRight size={14} />
-            </a>
-          ))}
-          {!projects.length && (
-            <p className="sidebar-empty">
-              {organization
-                ? "Your next project starts here."
-                : "Create or join a team to get started."}
-            </p>
-          )}
-        </nav>
-        <div className="sidebar-bottom">
-          <ThemeToggle />
-          <div className="sidebar-note">
-            <div className="note-icon">
-              <CheckCheck size={21} />
-            </div>
-            <strong>One step at a time.</strong>
-            <p>Small moves make great projects.</p>
-          </div>
-          {!user.is_demo && (
-            <div className="profile">
-              <button
-                className="profile-link"
-                onClick={() => selectTab("account")}
-                aria-label="My Account"
-                title="My Account"
-              >
-                <span className="avatar">
-                  {user.avatar ? (
-                    <img src={user.avatar} alt="" />
-                  ) : (
-                    (user.display_name || user.nickname || user.username)
-                      .slice(0, 2)
-                      .toUpperCase()
-                  )}
-                </span>
-                <span className="profile-copy">
-                  <strong>
-                    {user.display_name || user.nickname || user.username}
-                  </strong>
-                  <span>
-                    {user.status
-                      ? `${user.status_emoji || ""} ${user.status}`
-                      : `Member ID: ${user.id}`}
-                  </span>
-                </span>
-              </button>
-              <button
-                className="icon-button"
-                onClick={onLogout}
-                aria-label="Sign out"
-                disabled={signingOut}
-              >
-                <LogOut size={17} />
-              </button>
-            </div>
-          )}
-        </div>
-      </aside>
+      <WorkspaceNavigation
+        user={user}
+        organizations={data.organizations}
+        organization={organization}
+        current={unavailable ? undefined : tab}
+        loading={loading}
+        canCreateTeam={loaded && !loading && !unavailable}
+        canRefresh={!loading && pending === null}
+        signingOut={signingOut}
+        onTeamChange={selectTeam}
+        onCreateTeam={() => setEditor({ kind: "organization" })}
+        onTabChange={selectTab}
+        onRefresh={() => void reload()}
+        onLogout={onLogout}
+      />
       <div className="main-area">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <span>{organization?.name || "Your workspace"}</span>
-            <ChevronRight size={14} />
-            <strong>
-              {tab === "account"
-                ? "My Account"
-                : tab === "members"
-                  ? "Team members"
-                  : tab === "archived"
-                    ? "Archived projects"
-                    : "Projects"}
-            </strong>
-          </div>
-          <div className="topbar-right">
-            <span className="today">
-              {new Date().toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </span>
-            <button
-              className="icon-button"
-              aria-label="Refresh workspace"
-              disabled={loading || pending !== null}
-              onClick={() => void reload()}
-            >
-              <RefreshCw size={17} className={loading ? "spin" : ""} />
-            </button>
-          </div>
-        </header>
-        <main className="workspace-main">
-          {user.is_demo && (
-            <section className="demo-banner" aria-label="Demo workspace">
-              <div>
-                <strong>Demo workspace</strong>
-                <p>Explore with fictional data. Your changes are temporary.</p>
-              </div>
-              <button
-                className="button secondary"
-                disabled={signingOut}
-                onClick={onLogout}
-              >
-                <LogOut size={15} />
-                Exit demo
-              </button>
-            </section>
+        {organization &&
+          tab !== "account" &&
+          (projects.length > 0 || (isAdmin && tab !== "board")) && (
+            <ProjectNavigation
+              projects={projects}
+              selectedId={tab === "board" ? project?.id : undefined}
+              onSelect={selectProject}
+              onCreate={
+                isAdmin ? () => setEditor({ kind: "project" }) : undefined
+              }
+              loading={loading}
+            />
           )}
+        <main className="workspace-main">
           <div className="workspace-error">
             <ErrorNotice error={error} />
             {syncError && (
               <p className="sync-notice" role="status">
-                Connection interrupted. Your last loaded work is still here;
-                updates will resume automatically.
+                {t(
+                  "Connection interrupted. Updates will resume automatically.",
+                )}
               </p>
             )}
           </div>
           {loading && !loaded ? (
             <div className="large-empty" role="status">
               <LoaderCircle size={28} className="spin" />
-              <h1>Opening your workspace…</h1>
+              <h1>{t("Opening your workspace…")}</h1>
             </div>
           ) : !loaded ? (
             <div className="large-empty">
               <span className="empty-illustration">
                 <RefreshCw size={32} />
               </span>
-              <h1>Couldn’t load your workspace.</h1>
+              <h1>{t("Couldn’t load your workspace.")}</h1>
               <p>
-                Your work is still there. Check your connection and try again.
+                {t(
+                  "Your work is still there. Check your connection and try again.",
+                )}
               </p>
               <button className="button primary" onClick={() => void reload()}>
-                Try again
+                {t("Try again")}
               </button>
             </div>
           ) : tab === "account" && !unavailable ? (
@@ -583,17 +399,17 @@ export function Workspace({
               <span className="empty-illustration">
                 <Folder size={34} />
               </span>
-              <h1>This workspace isn’t available.</h1>
+              <h1>{t("This workspace isn’t available.")}</h1>
               <p>
-                The link may be incorrect, the project may have been deleted, or
-                this account may not have access. Ask a team admin to check your
-                membership.
+                {t(
+                  "The link may be incorrect, the project may have been deleted, or this account may not have access. Ask a team admin to check your membership.",
+                )}
               </p>
               <button
                 className="button primary"
                 onClick={() => navigateWorkspace("/")}
               >
-                Back to workspace
+                {t("Back to workspace")}
               </button>
             </div>
           ) : !organization ? (
@@ -601,19 +417,22 @@ export function Workspace({
               <span className="empty-illustration">
                 <Layers3 size={36} />
               </span>
-              <p className="eyebrow">A FRESH START</p>
+
               <h1>
-                Your next great project
+                {t("Your next great project")}
                 <br />
-                starts with your team.
+                {t("starts with your team.")}
               </h1>
               {user.is_demo ? (
-                <p>Create a team to keep exploring projects and tasks.</p>
+                <p>
+                  {t("Create a team to keep exploring projects and tasks.")}
+                </p>
               ) : (
                 <p>
-                  Create a workspace to organize projects and bring your
-                  teammates together. Joining an existing team? Share your
-                  member ID <strong>{user.id}</strong> with its admin.
+                  {t(
+                    "Create a workspace to organize projects and bring your teammates together. Joining an existing team? Share your member ID",
+                  )}{" "}
+                  <strong>{user.id}</strong> {t("with its admin.")}
                 </p>
               )}
               <button
@@ -621,25 +440,28 @@ export function Workspace({
                 onClick={() => setEditor({ kind: "organization" })}
               >
                 <Plus size={17} />
-                Create your first team
+                {t("Create your first team")}
                 <ArrowRight size={17} />
               </button>
               {Boolean(error) && (
                 <button className="text-button" onClick={() => void reload()}>
-                  Try loading again
+                  {t("Try loading again")}
                 </button>
               )}
             </div>
           ) : tab === "members" ? (
             <>
-              <section className="page-heading">
+              <section className="page-header">
                 <div>
-                  <p className="eyebrow">BETTER, TOGETHER</p>
+                  <p className="eyebrow">{t("Team members")}</p>
                   <h1>
-                    Meet your team<span className="heading-dot">.</span>
+                    {t("Meet your team")}
+                    <span className="heading-dot">.</span>
                   </h1>
                   <p className="muted">
-                    The people moving {organization.name} forward.
+                    {t("People with access to {team}.", {
+                      team: organization.name,
+                    })}
                   </p>
                 </div>
                 {isAdmin && !user.is_demo && (
@@ -649,22 +471,24 @@ export function Workspace({
                     disabled={loading || pending !== null}
                   >
                     <Plus size={17} />
-                    Add member
+                    {t("Add member")}
                   </button>
                 )}
               </section>
-              <section className="members-panel">
+              <section className="panel members-panel">
                 <div className="panel-heading">
                   <h2>{organization.name}</h2>
                   <span className="pill">
                     {members.length}{" "}
-                    {members.length === 1 ? "person" : "people"}
+                    {t(members.length === 1 ? "person" : "people")}
                   </span>
                   {isAdmin && (
                     <div className="team-actions">
                       <button
                         className="icon-button"
-                        aria-label="Rename team"
+                        aria-label={t("Rename team")}
+                        title={t("Rename team")}
+                        disabled={pending !== null || loading}
                         onClick={() =>
                           setEditor({
                             kind: "organization",
@@ -675,8 +499,10 @@ export function Workspace({
                         <Pencil size={16} />
                       </button>
                       <button
-                        className="icon-button"
-                        aria-label="Delete team"
+                        className="icon-button destructive"
+                        aria-label={t("Delete team")}
+                        title={t("Delete team")}
+                        disabled={pending !== null || loading}
                         onClick={() =>
                           setEditor({
                             kind: "delete",
@@ -695,12 +521,12 @@ export function Workspace({
                   <table>
                     <thead>
                       <tr>
-                        <th>Member</th>
-                        <th>Member ID</th>
-                        <th>Role</th>
+                        <th>{t("Member")}</th>
+                        <th>{t("Member ID")}</th>
+                        <th>{t("Role")}</th>
                         {isAdmin && (
                           <th>
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">{t("Actions")}</span>
                           </th>
                         )}
                       </tr>
@@ -710,16 +536,14 @@ export function Workspace({
                         <tr key={member.id}>
                           <td>
                             <div className="member-name">
-                              <span className="avatar">
-                                {member.profile?.avatar ? (
-                                  <img src={member.profile.avatar} alt="" />
-                                ) : (
-                                  memberName(member).slice(0, 2).toUpperCase()
-                                )}
-                              </span>
+                              <Avatar
+                                name={memberName(member)}
+                                photo={member.profile?.avatar}
+                              />
                               <div>
                                 <strong>{memberName(member)}</strong>
-                                {member.profile?.status && (
+                                {(member.profile?.status ||
+                                  member.profile?.status_emoji) && (
                                   <p className="member-status">
                                     {member.profile.status_emoji}{" "}
                                     {member.profile.status}
@@ -727,7 +551,7 @@ export function Workspace({
                                 )}
                               </div>
                               {member.user === user.id && (
-                                <span className="pill">You</span>
+                                <span className="pill">{t("You")}</span>
                               )}
                             </div>
                           </td>
@@ -739,9 +563,11 @@ export function Workspace({
                                   htmlFor={`role-${member.id}`}
                                   className="sr-only"
                                 >
-                                  Role of {memberName(member)}
+                                  {t("Role of {name}", {
+                                    name: memberName(member),
+                                  })}
                                 </label>
-                                <select
+                                <Select
                                   id={`role-${member.id}`}
                                   value={member.role}
                                   disabled={pending !== null || loading}
@@ -749,22 +575,27 @@ export function Workspace({
                                     void updateRole(member, event.target.value)
                                   }
                                 >
-                                  <option value="MEMBER">Member</option>
-                                  <option value="ADMIN">Admin</option>
-                                </select>
+                                  <option value="MEMBER">{t("Member")}</option>
+                                  <option value="ADMIN">{t("Admin")}</option>
+                                </Select>
                               </>
                             ) : (
                               <span className="role-label">
-                                {member.role === "ADMIN" ? "Admin" : "Member"}
+                                {t(
+                                  member.role === "ADMIN" ? "Admin" : "Member",
+                                )}
                               </span>
                             )}
                           </td>
                           {isAdmin && (
                             <td>
                               <button
-                                className="icon-button"
+                                className="icon-button destructive"
+                                title={t("Remove member")}
                                 disabled={pending !== null || loading}
-                                aria-label={`Remove ${memberName(member)}`}
+                                aria-label={t("Remove {name}", {
+                                  name: memberName(member),
+                                })}
                                 onClick={() =>
                                   setEditor({
                                     kind: "delete",
@@ -791,31 +622,29 @@ export function Workspace({
                 />
               )}
               <p className="form-hint members-hint">
-                Admins manage the team and its projects. Members can create,
-                assign, and update tasks.
+                {t(
+                  "Admins manage the team and its projects. Members can create, assign, and update tasks.",
+                )}
               </p>
             </>
           ) : tab === "archived" ? (
             <>
-              <section className="page-heading">
+              <section className="page-header">
                 <div>
-                  <p className="eyebrow">
-                    <Archive size={14} />
-                    KEPT FOR LATER
-                  </p>
-                  <h1>Archived projects.</h1>
+                  <p className="eyebrow">{organization.name}</p>
+                  <h1>{t("Archived projects")}.</h1>
                   <p className="muted">
-                    Finished work, with its tasks and conversations preserved.
+                    {t("View past projects, tasks and conversations.")}
                   </p>
                 </div>
               </section>
               <section
-                className="archived-projects"
-                aria-label="Archived project list"
+                className="panel archived-projects"
+                aria-label={t("Archived project list")}
               >
                 {archivedProjects.length === 0 ? (
                   <p className="archive-empty">
-                    No archived projects in this team yet.
+                    {t("No archived projects in this team yet.")}
                   </p>
                 ) : (
                   archivedProjects.map((item) => (
@@ -840,11 +669,13 @@ export function Workspace({
                             {item.name}
                           </a>
                         </h2>
-                        <p>{item.description || "A project kept for later."}</p>
+                        {item.description && <p>{item.description}</p>}
                         <span>
-                          Archived{" "}
+                          {t("Archived")}{" "}
                           <time dateTime={item.archived_at!}>
-                            {new Date(item.archived_at!).toLocaleDateString()}
+                            {new Date(item.archived_at!).toLocaleDateString(
+                              locale,
+                            )}
                           </time>
                         </span>
                       </div>
@@ -853,18 +684,20 @@ export function Workspace({
                           className="button secondary"
                           onClick={() => selectProject(item.id)}
                         >
-                          View project
+                          {t("View project")}
                         </button>
                         {isAdmin && (
                           <button
                             className="button secondary"
-                            aria-label={`Restore ${item.name}`}
+                            aria-label={t("Restore {name}", {
+                              name: item.name,
+                            })}
                             onClick={() =>
                               setArchiveAction({ project: item, restore: true })
                             }
                           >
                             <ArchiveRestore size={16} />
-                            Restore
+                            {t("Restore")}
                           </button>
                         )}
                       </div>
@@ -878,16 +711,20 @@ export function Workspace({
               <span className="empty-illustration">
                 <FolderPlus size={36} />
               </span>
-              <p className="eyebrow">MAKE ROOM FOR GOOD WORK</p>
+
               <h1>
-                A team in place.
+                {t("A team in place.")}
                 <br />
-                Now, a project.
+                {t("Now, a project.")}
               </h1>
               <p>
                 {isAdmin
-                  ? "Give your first project a name, then break the work into manageable next steps."
-                  : "Your team is ready. Ask an admin to create your first project."}
+                  ? t(
+                      "Give your first project a name, then break the work into manageable next steps.",
+                    )
+                  : t(
+                      "Your team is ready. Ask an admin to create your first project.",
+                    )}
               </p>
               {isAdmin && (
                 <button
@@ -895,35 +732,40 @@ export function Workspace({
                   onClick={() => setEditor({ kind: "project" })}
                 >
                   <Plus size={17} />
-                  Create your first project
+                  {t("Create your first project")}
                 </button>
               )}
             </div>
           ) : (
             <>
-              <section className="page-heading">
+              <section className="page-header project-header">
                 <div>
                   <p className="eyebrow">
-                    <Folder size={14} />
-                    PROJECT WORKSPACE
+                    {t(
+                      project.archived_at
+                        ? "Archived project"
+                        : "Project board",
+                    )}
                   </p>
                   <h1>
                     {project.name}
                     <span className="heading-dot">.</span>
                   </h1>
-                  <p className="muted project-description">
-                    {project.description ||
-                      "A shared plan. A clear next step. Let’s move things forward."}
-                  </p>
+                  {project.description && (
+                    <p className="muted project-description">
+                      {project.description}
+                    </p>
+                  )}
                 </div>
                 <div className="heading-actions">
                   {!user.is_demo && (
                     <button
-                      className="button secondary"
+                      className="icon-button"
+                      aria-label={t("Copy project link")}
+                      title={t("Copy project link")}
                       onClick={() => void copyProjectLink()}
                     >
                       <Link size={16} />
-                      Copy project link
                     </button>
                   )}
                   {isAdmin && (
@@ -931,18 +773,20 @@ export function Workspace({
                       {!project.archived_at && (
                         <button
                           className="icon-button"
-                          aria-label="Edit project"
+                          aria-label={t("Edit project")}
+                          title={t("Edit project")}
                           onClick={() =>
                             setEditor({ kind: "project", item: project })
                           }
-                          disabled={pending !== null}
+                          disabled={pending !== null || loading}
                         >
                           <Pencil size={18} />
                         </button>
                       )}
                       <button
-                        className="icon-button"
-                        aria-label="Delete project"
+                        className="icon-button destructive"
+                        aria-label={t("Delete project")}
+                        title={t("Delete project")}
                         onClick={() =>
                           setEditor({
                             kind: "delete",
@@ -951,7 +795,7 @@ export function Workspace({
                             name: project.name,
                           })
                         }
-                        disabled={pending !== null}
+                        disabled={pending !== null || loading}
                       >
                         <Trash2 size={18} />
                       </button>
@@ -959,7 +803,9 @@ export function Workspace({
                   )}
                   {isAdmin && (
                     <button
-                      className="button secondary"
+                      className="button secondary archive-action"
+                      aria-label={archiveLabel}
+                      title={archiveLabel}
                       onClick={() =>
                         setArchiveAction({
                           project,
@@ -973,9 +819,7 @@ export function Workspace({
                       ) : (
                         <Archive size={16} />
                       )}
-                      {project.archived_at
-                        ? "Restore project"
-                        : "Archive project"}
+                      <span>{archiveLabel}</span>
                     </button>
                   )}
                   {!project.archived_at && (
@@ -985,7 +829,7 @@ export function Workspace({
                       disabled={loading || pending !== null}
                     >
                       <Plus size={18} />
-                      New task
+                      {t("New task")}
                     </button>
                   )}
                 </div>
@@ -993,20 +837,20 @@ export function Workspace({
               {project.archived_at && (
                 <p className="archive-banner" role="status">
                   <Archive size={18} />
-                  This project is archived and read-only.{" "}
+                  {t("This project is archived and read-only.")}{" "}
                   {isAdmin
-                    ? "Restore it to continue working."
-                    : "Ask a team admin to restore it."}
+                    ? t("Restore it to continue working.")
+                    : t("Ask a team admin to restore it.")}
                 </p>
               )}
               {shareFeedback?.projectId === project.id && (
                 <div className="share-feedback" role="status">
                   {shareFeedback.copied ? (
-                    "Project link copied. Teammates with access can open it."
+                    t("Project link copied. Teammates with access can open it.")
                   ) : (
                     <>
                       <label htmlFor="project-link">
-                        Copy this project link:
+                        {t("Copy this project link:")}
                       </label>
                       <input
                         id="project-link"
@@ -1018,150 +862,146 @@ export function Workspace({
                   )}
                 </div>
               )}
-              <section className="project-summary" aria-label="Project summary">
-                <div className="summary-item">
-                  <span className="summary-icon">
-                    <ListTodo size={20} />
-                  </span>
-                  <div>
-                    <span className="small-label">TOTAL TASKS</span>
-                    <strong>
-                      {counts.total}
-                      <span>on the board</span>
-                    </strong>
-                  </div>
+              <section
+                className="panel project-summary"
+                aria-label={t("Project summary")}
+                aria-busy={board.loading}
+              >
+                <div>
+                  <span>{t("Total tasks")}</span>
+                  <strong>{counts.total}</strong>
                 </div>
-                <div className="summary-item">
-                  <span className="summary-icon amber">
-                    <CircleCheck size={20} />
-                  </span>
-                  <div>
-                    <span className="small-label">IN PROGRESS</span>
-                    <strong>
-                      {counts.IN_PROGRESS}
-                      <span>moving forward</span>
-                    </strong>
-                  </div>
+                <div>
+                  <span>{t("To do")}</span>
+                  <strong>{counts.TODO}</strong>
+                </div>
+                <div>
+                  <span>{t("In progress")}</span>
+                  <strong>{counts.IN_PROGRESS}</strong>
                 </div>
                 <div className="summary-progress">
+                  <span>{t("Done")}</span>
                   <div>
-                    <span className="small-label">PROJECT PROGRESS</span>
-                    <strong>{progress}%</strong>
+                    <strong>{completed}</strong>
+                    <progress
+                      value={completed}
+                      max={counts.total || 1}
+                      aria-label={t("Completed tasks")}
+                    />
+                    <b>{progress}%</b>
                   </div>
-                  <progress
-                    value={completed}
-                    max={counts.total || 1}
-                    aria-label="Completed tasks"
-                  />
-                  <span>
-                    {completed} of {counts.total} tasks completed
-                  </span>
                 </div>
               </section>
-              <div className="board-toolbar">
-                <div className="board-label">
-                  <LayoutDashboard size={17} />
-                  Board<span className="pill">{counts.total}</span>
+              <div
+                className="board-filters"
+                role="group"
+                aria-label={t("Task filters")}
+              >
+                <div className="search-field">
+                  <Search size={16} />
+                  <input
+                    type="search"
+                    aria-label={t("Search tasks")}
+                    placeholder={t("Search tasks…")}
+                    maxLength={200}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
                 </div>
-                <div className="board-filters">
-                  <label className="mine-filter">
-                    <input
-                      type="checkbox"
-                      checked={mine}
-                      onChange={(event) => {
-                        setMine(event.target.checked);
-                        setAssignee("all");
-                      }}
-                    />
-                    Assigned to me
-                  </label>
-                  <select
-                    aria-label="Filter by assignee"
-                    value={assignee}
-                    onChange={(event) => {
-                      setAssignee(event.target.value);
-                      setMine(false);
-                    }}
-                  >
-                    <option value="all">All assignees</option>
-                    <option value="unassigned">Unassigned</option>
-                    {members.map((member) => (
-                      <option key={member.id} value={member.user}>
-                        {memberName(member)}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Filter by due date"
-                    value={due}
+
+                <Select
+                  aria-label={t("Filter by assignee")}
+                  value={assignee}
+                  onChange={(event) => setAssignee(event.target.value)}
+                >
+                  <option value="all">{t("All assignees")}</option>
+                  <option value="unassigned">{t("Unassigned")}</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.user}>
+                      {memberName(member)}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label={t("Filter by due date")}
+                  value={due}
+                  onChange={(event) => setDue(event.target.value as DueFilter)}
+                >
+                  <option value="all">{t("All deadlines")}</option>
+                  <option value="overdue">{t("Overdue")}</option>
+                  <option value="today">{t("Due today")}</option>
+                  <option value="week">{t("Next 7 days")}</option>
+                  <option value="none">{t("No due date")}</option>
+                </Select>
+                <Select
+                  aria-label={t("Filter by priority")}
+                  value={priority}
+                  onChange={(event) => setPriority(event.target.value)}
+                >
+                  <option value="all">{t("All priorities")}</option>
+                  {priorities.map((choice) => (
+                    <option key={choice.value} value={choice.value}>
+                      {t(choice.label)}
+                    </option>
+                  ))}
+                </Select>
+                <label className="mine-filter">
+                  <input
+                    type="checkbox"
+                    checked={assignee === String(user.id)}
                     onChange={(event) =>
-                      setDue(event.target.value as DueFilter)
+                      setAssignee(
+                        event.target.checked ? String(user.id) : "all",
+                      )
                     }
-                  >
-                    <option value="all">All deadlines</option>
-                    <option value="overdue">Overdue</option>
-                    <option value="today">Due today</option>
-                    <option value="week">Next 7 days</option>
-                    <option value="none">No due date</option>
-                  </select>
-                  <select
-                    aria-label="Filter by priority"
-                    value={priority}
-                    onChange={(event) => setPriority(event.target.value)}
-                  >
-                    <option value="all">All priorities</option>
-                    {priorities.map((choice) => (
-                      <option key={choice.value} value={choice.value}>
-                        {choice.label}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="search-field">
-                    <Search size={16} />
-                    <input
-                      type="search"
-                      aria-label="Search tasks"
-                      placeholder="Search tasks…"
-                      maxLength={200}
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                    />
-                  </div>
-                </div>
+                  />
+                  {t("Assigned to me")}
+                </label>
               </div>
               {filtersActive && (
                 <p className="filter-empty" role="status">
                   {board.loading
-                    ? "Applying filters…"
-                    : board.page.count === 0
-                      ? "No tasks match your filters."
-                      : `Showing ${board.page.count} of ${counts.total} tasks.`}{" "}
+                    ? t("Applying filters…")
+                    : board.error && !board.page.count
+                      ? t("Filters active.")
+                      : board.page.count === 0
+                        ? t("No tasks match your filters.")
+                        : t(
+                            counts.total === 1
+                              ? "Showing {count} of {total} task."
+                              : "Showing {count} of {total} tasks.",
+                            { count: board.page.count, total: counts.total },
+                          )}{" "}
                   <button className="text-button" onClick={clearFilters}>
-                    Clear filters
+                    {t("Clear filters")}
                   </button>
                 </p>
               )}
               <ErrorNotice error={board.error} />
               {!!board.error && (
                 <button className="text-button" onClick={board.retry}>
-                  Try loading tasks again
+                  {t("Try loading tasks again")}
                 </button>
               )}
               {board.notice && (
                 <p className="sync-notice" role="status">
-                  {board.notice}{" "}
+                  {translateMessage(board.notice)}{" "}
                   <button className="text-button" onClick={board.dismissNotice}>
-                    Dismiss
+                    {t("Dismiss")}
                   </button>
                 </p>
               )}
               {board.loading && (
                 <p className="form-hint" role="status">
-                  Loading tasks…
+                  {t("Loading tasks…")}
                 </p>
               )}
               <TaskBoard
                 tasks={visibleTasks}
+                filtered={filtersActive}
+                unavailable={
+                  board.loading || (!!board.error && !board.page.count)
+                }
                 counts={board.summary.filtered}
                 readOnly={!!project.archived_at}
                 members={members}
@@ -1180,7 +1020,7 @@ export function Workspace({
                 onCreate={openTask}
               />
               {board.page.count > 50 && (
-                <nav className="task-pagination" aria-label="Task pages">
+                <nav className="task-pagination" aria-label={t("Task pages")}>
                   <button
                     className="button secondary"
                     disabled={
@@ -1188,12 +1028,14 @@ export function Workspace({
                     }
                     onClick={() => board.selectPage(board.pageNumber - 1)}
                   >
-                    Previous tasks
+                    {t("Previous tasks")}
                   </button>
                   <span>
-                    Page {board.pageNumber} of{" "}
-                    {Math.ceil(board.page.count / 50)} · {board.page.count}{" "}
-                    matching tasks
+                    {t("Page {page} of {pages} · {count} matching tasks", {
+                      page: board.pageNumber,
+                      pages: Math.ceil(board.page.count / 50),
+                      count: board.page.count,
+                    })}
                   </span>
                   <button
                     className="button secondary"
@@ -1202,7 +1044,7 @@ export function Workspace({
                     }
                     onClick={() => board.selectPage(board.pageNumber + 1)}
                   >
-                    Next tasks
+                    {t("Next tasks")}
                   </button>
                 </nav>
               )}
@@ -1210,18 +1052,21 @@ export function Workspace({
                 <span>
                   <span className="mini-dot" />
                   {pending !== null
-                    ? "Saving your changes…"
+                    ? t("Saving your changes…")
                     : loading
-                      ? "Refreshing your workspace…"
+                      ? t("Refreshing your workspace…")
                       : syncError || board.error
-                        ? "Reconnecting… your last loaded work is still here."
+                        ? t(
+                            "Reconnecting… your last loaded work is still here.",
+                          )
                         : user.is_demo
-                          ? "Demo workspace"
-                          : "Shared with your team · updates automatically"}
+                          ? t("Demo workspace")
+                          : t("Shared with your team · updates automatically")}
                 </span>
                 <span>
-                  {members.length} {members.length === 1 ? "member" : "members"}{" "}
-                  · {isAdmin ? "Admin" : "Member"} workspace
+                  {members.length}{" "}
+                  {t(members.length === 1 ? "member" : "members")} ·{" "}
+                  {t(isAdmin ? "Admin workspace" : "Member workspace")}
                 </span>
               </footer>
             </>

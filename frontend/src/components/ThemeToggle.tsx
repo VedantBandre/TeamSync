@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "../i18n";
 
 export function ThemeToggle() {
+  const { t } = useLanguage();
   const [dark, setDark] = useState(
     () => document.documentElement.dataset.theme === "dark",
   );
   return (
     <button
-      className="theme-toggle button secondary"
-      aria-label="Dark mode"
+      className="theme-toggle"
+      type="button"
+      title={t(dark ? "Switch to light mode" : "Switch to dark mode")}
+      aria-label={t("Dark mode")}
       aria-pressed={dark}
       onClick={() => {
         const next = !dark;
@@ -21,8 +25,8 @@ export function ThemeToggle() {
         }
       }}
     >
-      {dark ? <Sun size={16} /> : <Moon size={16} />}
-      {dark ? "Light mode" : "Dark mode"}
+      <Sun size={17} aria-hidden="true" />
+      <Moon size={17} aria-hidden="true" />
     </button>
   );
 }
